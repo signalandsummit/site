@@ -1,0 +1,21 @@
+---
+layout: base.njk
+---
+<article class="post">
+  <div class="post-rail">{{ page.date | railDate }}</div>
+  <div class="post-content">
+    <h1>{{ title }}</h1>
+
+    {% if photos and photos.length %}
+    <div class="post-gallery">
+      {% for p in photos %}{% if loop.index <= 5 %}
+      {% photo p.image, p.alt, { sizes: "(max-width: 640px) 92vw, 580px", priority: loop.first } %}
+      {% endif %}{% endfor %}
+    </div>
+    {% endif %}
+
+    {{ content | safe }}
+
+    <a href="/" class="back-link">&larr; back to {{ site.blogLabel | lower }}</a>
+  </div>
+</article>

@@ -1,0 +1,102 @@
+# Pages CMS configuration - tells the editor at app.pagescms.org what can be edited.
+# Docs: https://pagescms.org/docs
+
+media:
+  input: src/images
+  output: /images
+
+content:
+  - name: posts
+    label: Field Notes
+    type: collection
+    path: src/posts
+    filename: "{primary}.md"
+    exclude: ["posts.json"]
+    view:
+      primary: title
+      fields: [title, date]
+      sort: date
+      order: desc
+    fields:
+      - name: title
+        label: Title
+        type: string
+        required: true
+      - name: date
+        label: Date
+        type: date
+        required: true
+      - name: excerpt
+        label: Teaser (shown on the Field Notes list)
+        type: text
+        required: true
+      - name: photos
+        label: Photos (3 to 5, the first one is the big one)
+        type: object
+        list:
+          min: 3
+          max: 5
+        fields:
+          - name: image
+            label: Photo
+            type: image
+            required: true
+          - name: alt
+            label: Describe the photo (for screen readers)
+            type: string
+      - name: body
+        label: Entry
+        type: rich-text
+
+  - name: scuba
+    label: Scuba pages
+    type: collection
+    path: src/scuba
+    filename: "{primary}.md"
+    exclude: ["scuba.json"]
+    view:
+      primary: title
+      fields: [title, order]
+      sort: order
+      order: asc
+    fields:
+      - name: title
+        label: Page title
+        type: string
+        required: true
+      - name: order
+        label: Position in the Scuba menu (1 comes first)
+        type: number
+        required: true
+      - name: navTitle
+        label: Shorter name for the menu (optional)
+        type: string
+      - name: body
+        label: Page content
+        type: rich-text
+
+  - name: about
+    label: About page
+    type: file
+    path: src/about.md
+    fields:
+      - name: title
+        label: Title
+        type: string
+      - name: body
+        label: Content
+        type: rich-text
+
+  - name: topics
+    label: Topics menu
+    type: file
+    path: src/_data/topics.json
+    format: json
+    list: true
+    fields:
+      - name: title
+        label: Name shown in the menu
+        type: string
+      - name: url
+        label: Page address (for example /scuba/)
+        type: string

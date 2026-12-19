@@ -1,0 +1,7 @@
+{
+  "layout": "scuba.njk",
+  "tags": "scuba",
+  "section": "topics",
+  "headerImage": "/assets/scuba-hero.jpg",
+  "headerPosition": "center 14%"
+}

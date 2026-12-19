@@ -1,0 +1,20 @@
+---
+layout: base.njk
+---
+<div class="subnav">
+  <div class="subnav-inner">
+    <a href="/scuba/" class="subnav-title">Scuba</a>
+    <ul class="subnav-list" aria-label="Scuba pages">
+      {% for p in collections.scubaPages %}
+      <li><a href="{{ p.url }}"{% if p.url == page.url %} aria-current="page"{% endif %}>{{ p.data.navTitle or p.data.title }}</a></li>
+      {% endfor %}
+    </ul>
+  </div>
+</div>
+<main class="page">
+  <div class="page-content">
+    <h1>{{ title }}</h1>
+    {{ content | safe }}
+    {% if page.fileSlug == "boyles-law" %}{% include "boyle-demo.njk" %}{% endif %}
+  </div>
+</main>

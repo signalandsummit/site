@@ -1,0 +1,24 @@
+---
+layout: base.njk
+section: blog
+title: Field Notes
+---
+<main class="post-list">
+  <p class="intro">{{ site.intro }}</p>
+
+  {% for post in collections.posts | reverse %}
+  <article class="entry">
+    <div class="entry-date">{{ post.date | railDate }}</div>
+    <div class="entry-body">
+      {% if post.data.photos and post.data.photos.length %}
+      {% photo post.data.photos[0].image, post.data.photos[0].alt, { class: "entry-thumb", widths: [176, 352], sizes: "88px" } %}
+      {% endif %}
+      <div class="entry-text">
+        <h3 class="entry-title"><a href="{{ post.url }}">{{ post.data.title }}</a></h3>
+        <p class="entry-excerpt">{{ post.data.excerpt }}</p>
+        <p class="entry-meta">{{ post.templateContent | readTime }} min read</p>
+      </div>
+    </div>
+  </article>
+  {% endfor %}
+</main>
