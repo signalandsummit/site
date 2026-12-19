@@ -1,0 +1,125 @@
+<section class="boyle henry" id="henry-demo" aria-labelledby="henry-title">
+  <h2 id="henry-title">Pack gas into water</h2>
+  <p class="boyle-lead">Gas dissolves into liquid, and your body is mostly water. Two things decide how much you carry: how hard the water is pressed (depth) and how long you stay (time). The first part shows depth. The second adds time.</p>
+
+  <p class="callout henry-warning"><strong>Teaching model only.</strong> This page is a simplified picture to help you understand the idea. It is not a dive planner, a decompression table or a dive computer, and it must never be used to plan, judge or limit a real dive. Plan every dive with your instructor, your training materials, and approved tables or a dive computer.</p>
+
+  <div class="boyle-toolbar">
+    <div class="boyle-seg" role="group" aria-label="Units">
+      <button type="button" data-unit="m" aria-pressed="true">Meters</button>
+      <button type="button" data-unit="ft" aria-pressed="false">Feet</button>
+    </div>
+  </div>
+
+  <h3 class="henry-step">1. Pressure packs more gas in</h3>
+  <p class="boyle-lead">This sealed container sits at the depth you choose, and the water has had plenty of time to settle. Slide deeper: the piston pushes harder, the gas above is squeezed (Boyle's Law), and more gas dissolves into the water (Henry's Law).</p>
+
+  <div class="boyle-slider">
+    <label for="henry-depth1">Depth</label>
+    <input id="henry-depth1" type="range" min="0" max="400" step="5" value="0">
+    <output class="henry-out" id="henry-out1" for="henry-depth1">0 m</output>
+  </div>
+  <div class="boyle-presets" id="henry-presets1" role="group" aria-label="Jump to a depth"></div>
+
+  <div class="boyle-grid">
+    <figure class="henry-figure">
+      <svg class="boyle-stage henry-tank" viewBox="0 0 340 320" role="img" aria-label="A sealed cylinder with a piston pressing on gas above water. As depth increases the piston sinks, the gas is squeezed, and more gold dots of dissolved gas appear in the water.">
+        <defs>
+          <linearGradient id="hw" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#2F6C8A"/>
+            <stop offset="1" stop-color="#0E2D40"/>
+          </linearGradient>
+        </defs>
+        <rect x="20" y="10" width="240" height="120" fill="#12202A"/>
+        <rect x="20" y="130" width="240" height="180" fill="url(#hw)"/>
+        <line x1="20" x2="260" y1="130" y2="130" stroke="#8EC5DD" stroke-width="2" opacity="0.8"/>
+        <g id="henry-gas"></g>
+        <g id="henry-dissolved"></g>
+        <line id="henry-rod" x1="140" x2="140" y1="0" y2="22" stroke="#76817E" stroke-width="6"/>
+        <rect id="henry-piston" x="22" y="22" width="236" height="8" rx="2" fill="#8EA9CE"/>
+        <line x1="20" x2="20" y1="10" y2="310" stroke="#46535C" stroke-width="3"/>
+        <line x1="260" x2="260" y1="10" y2="310" stroke="#46535C" stroke-width="3"/>
+        <line x1="20" x2="260" y1="310" y2="310" stroke="#46535C" stroke-width="3"/>
+        <text x="268" y="76" fill="#C6D4E8" fill-opacity="0.8" font-size="13" font-family="IBM Plex Mono, monospace">gas</text>
+        <text x="268" y="224" fill="#C6D4E8" fill-opacity="0.8" font-size="13" font-family="IBM Plex Mono, monospace">water</text>
+      </svg>
+      <figcaption>Pale dots are gas above the water. Gold dots are gas dissolved in it.</figcaption>
+    </figure>
+
+    <div class="boyle-side">
+      <dl class="boyle-read">
+        <div><dt>Depth</dt><dd id="h1-depth">0 m</dd></div>
+        <div><dt>Pressure</dt><dd id="h1-press">1.00 <small>ata</small></dd></div>
+        <div><dt>Nitrogen pressure</dt><dd id="h1-n2">0.79 <small>ata</small></dd></div>
+        <div><dt>Dissolved gas</dt><dd id="h1-conc">1.0&times;</dd></div>
+      </dl>
+      <p class="boyle-eq" id="h1-eq"></p>
+    </div>
+  </div>
+
+  <p class="boyle-note"><strong>Twice the pressure, twice the gas.</strong> That straight-line relationship is Henry's Law. Unlike Boyle's Law, it does not level off: every extra 10 m (33 ft) adds the same amount of dissolved gas as the 10 m before it. Air is about 79% nitrogen, so the nitrogen pressure is 0.79 times the total pressure.</p>
+
+  <h3 class="henry-step">2. But it takes time to fill up</h3>
+  <p class="boyle-lead">The water in part 1 had all the time it needed. Your body does not. Gas moves into tissues gradually, and different tissues fill at different speeds. Choose a depth, then watch three simplified tissues fill the longer you stay.</p>
+
+  <div class="boyle-slider">
+    <label for="henry-depth2">Depth</label>
+    <input id="henry-depth2" type="range" min="0" max="400" step="5" value="200">
+    <output class="henry-out" id="henry-out2" for="henry-depth2">20 m</output>
+  </div>
+  <div class="boyle-presets" id="henry-presets2" role="group" aria-label="Jump to a depth"></div>
+  <div class="boyle-slider">
+    <label for="henry-time">Time</label>
+    <input id="henry-time" type="range" min="0" max="60" step="1" value="20">
+    <output class="henry-out" id="henry-outt" for="henry-time">20 min</output>
+    <button type="button" class="boyle-play" id="henry-play">Play</button>
+  </div>
+
+  <div class="boyle-grid henry-p2">
+    <figure class="boyle-chart henry-chartwrap">
+      <svg viewBox="0 0 340 232" id="henry-chart" role="img" aria-label="Chart of nitrogen pressure in three tissues over time at depth. The fast tissue rises quickly, the medium tissue more slowly, and the slow tissue barely moves in an hour."></svg>
+      <figcaption>Nitrogen pressure in each tissue as time passes. The dashed line is the nitrogen pressure of the water around you, the level each tissue is heading toward.</figcaption>
+    </figure>
+
+    <div class="boyle-side">
+      <dl class="boyle-read">
+        <div><dt>Depth</dt><dd id="h2-depth">20 m</dd></div>
+        <div><dt>Time at depth</dt><dd id="h2-time">20 <small>min</small></dd></div>
+        <div><dt>Pressure</dt><dd id="h2-press">3.00 <small>ata</small></dd></div>
+        <div><dt>Water's nitrogen</dt><dd id="h2-n2">2.37 <small>ata</small></dd></div>
+      </dl>
+      <div class="henry-bars" id="henry-bars"></div>
+    </div>
+  </div>
+
+  <p class="boyle-note"><strong>Depth sets the target, time sets how close you get.</strong> Deeper water has more nitrogen pressure, so every tissue is heading toward a higher level. A fast tissue gets there in minutes. A slow tissue is still catching up after an hour, so a short visit to a deep place loads far less gas than the depth alone might suggest.</p>
+
+  <p class="boyle-note"><strong>Why the way up matters.</strong> When you rise, the water around you holds less gas, so tissues that are loaded are carrying more than the surrounding pressure would keep dissolved. That extra gas has to leave gradually, carried out by the blood and breathed away. Ascend too fast and it can come out of solution as bubbles, the same thing you see when you open a shaken soda. Those bubbles also grow as the pressure drops (Boyle's Law again). This is why divers ascend slowly and make safety stops.</p>
+
+  <table class="boyle-table">
+    <caption>Part 1, for reference: pressure and dissolved gas at rest</caption>
+    <thead><tr><th scope="col">Depth</th><th scope="col">Pressure</th><th scope="col">Nitrogen pressure</th><th scope="col">Dissolved gas</th></tr></thead>
+    <tbody>
+      <tr><td>Surface</td><td>1 ata</td><td>0.79 ata</td><td>1&times;</td></tr>
+      <tr><td>10 m / 33 ft</td><td>2 ata</td><td>1.58 ata</td><td>2&times;</td></tr>
+      <tr><td>20 m / 66 ft</td><td>3 ata</td><td>2.37 ata</td><td>3&times;</td></tr>
+      <tr><td>30 m / 99 ft</td><td>4 ata</td><td>3.16 ata</td><td>4&times;</td></tr>
+      <tr><td>40 m / 132 ft</td><td>5 ata</td><td>3.95 ata</td><td>5&times;</td></tr>
+    </tbody>
+  </table>
+
+  <table class="boyle-table">
+    <caption>Part 2, for reference: how full each tissue is, as a percentage of the way to the water's level</caption>
+    <thead><tr><th scope="col">Time at depth</th><th scope="col">Fast (5 min)</th><th scope="col">Medium (40 min)</th><th scope="col">Slow (120 min)</th></tr></thead>
+    <tbody>
+      <tr><td>5 min</td><td>50%</td><td>8%</td><td>3%</td></tr>
+      <tr><td>10 min</td><td>75%</td><td>16%</td><td>6%</td></tr>
+      <tr><td>20 min</td><td>94%</td><td>29%</td><td>11%</td></tr>
+      <tr><td>40 min</td><td>100%</td><td>50%</td><td>21%</td></tr>
+      <tr><td>60 min</td><td>100%</td><td>65%</td><td>29%</td></tr>
+    </tbody>
+  </table>
+
+  <p class="boyle-fine">Teaching approximations: pressure rises 1 atmosphere per 10 m (33 ft) of water, air is 79% nitrogen, temperature stays constant, and the descent is treated as instant. Each tissue fills by halving the gap to the water's level once per "half-time" (5, 40 and 120 minutes here). Real bodies have many more tissues, and real dives involve descent and ascent time, breathing gas changes and off-gassing along the way, none of which is modeled. "ata" means atmospheres absolute. <strong>This is not a dive planning tool and must not be used as one.</strong></p>
+</section>
+<script src="/js/henry.js" defer></script>

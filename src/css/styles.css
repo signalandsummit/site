@@ -783,3 +783,34 @@ a:focus-visible {
   .boyle-eq { font-size: 0.66rem; padding: 0.55rem; }
   .boyle-slider label { display: none; }
 }
+
+/* ---------- Henry's Law demo (extends the Boyle demo styles) ---------- */
+
+.henry-step { font-family: var(--font-display); font-size: 1.3rem; margin: 2.25rem 0 0.4rem; }
+.henry-warning { margin: 1.25rem 0 1.5rem; }
+.henry-out { font-family: var(--font-mono); font-size: 0.78rem; color: var(--accent-soft); min-width: 4.2rem; text-align: right; font-variant-numeric: tabular-nums; }
+.henry-figure { margin: 0; }
+.henry-figure figcaption { font-size: 0.8rem; color: var(--ink-faint); margin-top: 0.5rem; }
+.henry-tank { background: #0A141B; }
+.henry-dot { transition: opacity 0.35s ease; animation: henry-drift 4s ease-in-out infinite; }
+@keyframes henry-drift { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(var(--dx, 4px), var(--dy, 4px)); } }
+@media (prefers-reduced-motion: reduce) { .henry-dot { animation: none; transition: none; } }
+
+.henry-p2 { margin-top: 1.25rem; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); }
+.boyle.henry .boyle-note { margin-top: 2rem; }
+.henry-chartwrap { margin: 0; }
+.henry-bars { margin-top: 0.9rem; display: grid; gap: 0.7rem; }
+.henry-bar-top { display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; }
+.henry-sw { width: 0.7rem; height: 0.7rem; border-radius: 50%; flex: none; }
+.henry-bar-half { margin-left: auto; font-family: var(--font-mono); font-size: 0.66rem; color: var(--ink-faint); }
+.henry-track { height: 12px; margin: 0.3rem 0; background: var(--paper-raised); border: 1px solid var(--rule); border-radius: 6px; overflow: hidden; }
+.henry-fill { height: 100%; width: 0; border-radius: 6px; }
+.henry-bar-val { font-family: var(--font-mono); font-size: 0.7rem; color: var(--ink-soft); }
+
+@media (max-width: 560px) {
+  .henry-p2 { grid-template-columns: minmax(0, 1fr); }
+  .henry-p2 .boyle-read { grid-template-columns: 1fr 1fr; }
+  .henry-out { min-width: 3.4rem; }
+  .boyle.henry .boyle-slider label { display: block; font-size: 0.7rem; min-width: 3.2rem; }
+  .henry-bar-half { font-size: 0.6rem; }
+}

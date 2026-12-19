@@ -16,5 +16,6 @@ layout: base.njk
     <h1>{{ title }}</h1>
     {{ content | safe }}
     {% if page.fileSlug == "boyles-law" %}{% include "boyle-demo.njk" %}{% endif %}
+    {% if page.fileSlug == "henrys-law" %}{% include "henry-demo.njk" %}{% endif %}
   </div>
 </main>
