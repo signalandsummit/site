@@ -858,3 +858,48 @@ a:focus-visible {
 .gx.is-reg .gx-figure figcaption { max-width: 600px; margin-left: auto; margin-right: auto; }
 .gx-lbl { font-family: var(--font-body, inherit); font-size: 40px; font-weight: 500; fill: #E4ECF6; text-anchor: middle; }
 @media (min-width: 561px) { .gx:not(.is-reg) .gx-grid { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); } }
+
+/* ---------- Light and color demo (extends the Boyle and Henry demo styles) ---------- */
+
+.light-figure { margin: 0 0 1.25rem; }
+.light-figure figcaption, .light-key { font-size: 0.8rem; color: var(--ink-faint); margin-top: 0.5rem; }
+#light-cap { font-size: 0.92rem; color: var(--ink-soft); min-height: 3em; }
+.light-stage { position: relative; aspect-ratio: 1.6; border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; background: #2B5A70; touch-action: pan-y; }
+.light-stage img, .light-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; margin: 0; border-radius: 0; }
+.light-stage canvas { opacity: 0; }
+.light-stage.is-ready canvas { opacity: 1; }
+.light-stage.is-lit { cursor: none; }
+.light-stage.no-gl::after { content: "This browser can't draw the color change here. The color chips below still work."; position: absolute; inset: auto 0 0 0; padding: 0.6rem 0.8rem; background: rgba(18, 23, 27, 0.85); font-size: 0.8rem; }
+.light-tag { position: absolute; left: 0.7rem; top: 0.7rem; padding: 0.2rem 0.6rem; border-radius: 999px; background: rgba(14, 20, 24, 0.72); color: #E4ECF6; font-family: var(--font-mono); font-size: 0.78rem; pointer-events: none; }
+.light-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; margin-top: 0.75rem; }
+.boyle .light-switch { border: 1px solid var(--accent); border-radius: 6px; min-width: 9.5rem; color: var(--accent-soft); }
+.boyle .light-switch[aria-pressed="true"] { background: #F2CB4E; border-color: #F2CB4E; color: #0E1418; }
+.light-aim { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
+.light-aim[hidden] { display: none; }
+.light-aim span { font-family: var(--font-mono); font-size: 0.72rem; color: var(--ink-faint); }
+.boyle .light-aim button { border: 1px solid var(--rule); border-radius: 999px; padding: 0.3rem 0.8rem; min-height: 34px; font-size: 0.72rem; }
+
+.light-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.5rem; align-items: start; }
+.light-h { font-family: var(--font-body); font-size: 0.95rem; font-weight: 600; margin: 0 0 0.7rem; }
+.light-rows { display: grid; gap: 0.55rem; }
+.light-row { display: grid; grid-template-columns: 3.4rem 3.6rem minmax(0, 1fr) 4.2rem; align-items: center; gap: 0.6rem; font-size: 0.88rem; }
+.light-chip { display: flex; height: 1.7rem; border-radius: 5px; overflow: hidden; border: 1px solid #46535C; }
+.light-chip i { flex: 1; }
+.light-track { height: 10px; border-radius: 5px; background: var(--code-bg); overflow: hidden; }
+.light-track b { display: block; height: 100%; border-radius: 5px; }
+.light-pct { font-family: var(--font-mono); font-size: 0.72rem; color: var(--ink-soft); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.boyle-chart.light-chartwrap { margin: 0; }
+.light-t { font-family: var(--font-mono); font-size: 14px; fill: #9FB3C0; }
+.light-read { grid-template-columns: repeat(4, 1fr); }
+
+@media (max-width: 560px) {
+  .light-two { grid-template-columns: minmax(0, 1fr); }
+  .light-read { grid-template-columns: 1fr 1fr; }
+  .light-t { font-size: 20px; }
+  .light-stage { aspect-ratio: 1.6; }
+  #light-cap { min-height: 4.5em; }
+}
+.boyle.light .light-key { margin: 0.9rem 0 0; }
+.boyle.light .boyle-note { margin-top: 1.75rem; }
+.boyle.light .light-read { margin: 0 0 0.5rem; }
+.boyle.light .light-h { margin-top: 0; }

@@ -1,0 +1,93 @@
+<section class="boyle light" id="light-demo" aria-labelledby="light-title">
+  <h2 id="light-title">Watch the colors go</h2>
+  <p class="boyle-lead">This reef starts at the surface with every color showing. Slide it deeper and watch red fade first, then orange, then yellow. When the color is gone, switch on your dive light and move it around to bring it back.</p>
+
+  <div class="boyle-toolbar">
+    <div class="boyle-seg" role="group" aria-label="Units">
+      <button type="button" data-unit="m" aria-pressed="true">Meters</button>
+      <button type="button" data-unit="ft" aria-pressed="false">Feet</button>
+    </div>
+    <div class="boyle-seg" role="group" aria-label="Type of water">
+      <button type="button" data-water="clear" aria-pressed="true">Clear ocean</button>
+      <button type="button" data-water="green" aria-pressed="false">Green water</button>
+    </div>
+  </div>
+
+  <div class="boyle-slider">
+    <label for="light-depth">Depth</label>
+    <input id="light-depth" type="range" min="0" max="400" step="5" value="0">
+    <output class="henry-out" id="light-out" for="light-depth">0 m</output>
+    <button type="button" class="boyle-play" id="light-play">Dive</button>
+  </div>
+  <div class="boyle-presets" id="light-presets" role="group" aria-label="Jump to a depth"></div>
+
+  <figure class="light-figure">
+    <div class="light-stage" id="light-stage">
+      <img src="/assets/light/reef.webp" width="1600" height="1000" alt="A 3D reef with red, orange and violet corals, a yellow coral, green seagrass, a red sea star, a white slate with six color bars and a diver swimming past.">
+      <canvas id="light-canvas" width="1600" height="1000" aria-hidden="true"></canvas>
+      <span class="light-tag" id="light-tag" aria-hidden="true">Surface</span>
+    </div>
+    <div class="light-controls">
+      <button type="button" class="light-switch" id="light-switch" aria-pressed="false">Dive light: off</button>
+      <div class="light-aim" id="light-aim" role="group" aria-label="Point the dive light at" hidden>
+        <span aria-hidden="true">Point at</span>
+        <button type="button" data-x="0.742" data-y="0.835">Slate</button>
+        <button type="button" data-x="0.185" data-y="0.50">Red coral</button>
+        <button type="button" data-x="0.34" data-y="0.54">Sponge</button>
+        <button type="button" data-x="0.475" data-y="0.92">Sea star</button>
+        <button type="button" data-x="0.70" data-y="0.32">Diver</button>
+      </div>
+    </div>
+    <figcaption id="light-cap" aria-live="polite"></figcaption>
+  </figure>
+
+  <div class="light-two">
+    <div>
+      <h3 class="light-h">How much of each color is left</h3>
+      <div class="light-rows" id="light-rows"></div>
+      <p class="light-key">Left half of each chip: at the surface. Right half: at this depth, without a light.</p>
+    </div>
+    <figure class="boyle-chart light-chartwrap">
+      <svg viewBox="0 0 340 250" id="light-chart" role="img" aria-label="Chart of the share of each color of sunlight left at depths from the surface to 40 meters. Red and orange fall away within the first 10 meters."></svg>
+      <figcaption>Share of the sunlight left, by color. It never quite reaches zero, but below about 10% you will struggle to see the color.</figcaption>
+    </figure>
+  </div>
+
+  <p class="boyle-note"><strong>Water is a color filter.</strong> Sunlight is a mix of every color. Water absorbs the red end of that mix quickly and lets blue travel much farther, so clear, deep water looks blue. An object can only show a color if light of that color reaches it. With no red light left, a red coral has nothing red to reflect and looks dark brown, gray or black.</p>
+  <p class="boyle-note"><strong>Not all water is blue.</strong> Lakes, quarries and coastal water often hold algae and dissolved plant material that soak up blue and violet as well. Green gets through best, everything looks green, and it gets dark much sooner. Try the Green water button.</p>
+  <p class="boyle-note"><strong>Why a dive light works.</strong> Your light carries the full mix of colors down with you, and it only has to cross a few feet of water instead of the whole depth. Distance still counts: light travels to the object and back again, so get close.</p>
+  <p class="boyle-note"><strong>On a real dive.</strong> The change is gradual and your brain corrects for some of it, so you may not notice how much color is missing until you turn on a light. Bright fluorescent gear is the exception. It turns blue light into its own glow, so it stays vivid at depths where ordinary red and orange look dull.</p>
+
+  <table class="boyle-table">
+    <caption>For reference: about how deep each color drops to 10% of its surface strength</caption>
+    <thead><tr><th scope="col">Color</th><th scope="col">Clear ocean</th><th scope="col">Green water</th></tr></thead>
+    <tbody id="light-table"></tbody>
+  </table>
+
+  <h3 class="henry-step">Closer and bigger than it really is</h3>
+  <p class="boyle-lead">Light bends as it leaves the water and enters the air inside your mask. Your brain assumes light travels in straight lines, so it places the fish closer than it is. Slide the fish away and compare.</p>
+
+  <div class="boyle-slider">
+    <label for="light-dist">Real distance</label>
+    <input id="light-dist" type="range" min="10" max="50" step="1" value="40">
+    <output class="henry-out" id="light-dout" for="light-dist">4 m</output>
+  </div>
+
+  <figure class="light-figure">
+    <svg class="boyle-stage light-bend" id="light-bend" viewBox="0 0 680 230" role="img" aria-label="Side view of a diver's mask looking at a fish. Light from the real fish bends at the mask, so the fish appears at three quarters of its real distance."></svg>
+    <figcaption>Solid fish: where it really is. Dashed fish: where it appears to be. The angles are exaggerated so the bend is easy to see.</figcaption>
+  </figure>
+
+  <dl class="boyle-read light-read">
+    <div><dt>Really is</dt><dd id="lb-real">4.0 <small>m</small></dd></div>
+    <div><dt>Looks like</dt><dd id="lb-app">3.0 <small>m</small></dd></div>
+    <div><dt>Real length</dt><dd id="lb-len">30 <small>cm</small></dd></div>
+    <div><dt>Looks like</dt><dd id="lb-alen">40 <small>cm</small></dd></div>
+  </dl>
+
+  <p class="boyle-note"><strong>About 25% closer and 33% larger.</strong> Through a flat mask, an object at 4 m looks like it is at 3 m. New divers often reach short when they go to grab something, and fish stories grow by about a third.</p>
+
+  <p class="boyle-fine">Teaching approximations. Color loss uses published measurements of how sunlight fades in clear open ocean water (Jerlov type I) and greener coastal water (Jerlov coastal type 3), for sunlight coming straight down. Real water varies from site to site and day to day, so depths in your training materials may be different. The picture is brightened to stand in for the way your eyes adapt, so real dives look darker than this. Distances and sizes use the usual 3/4 and 4/3 rule for a flat mask.</p>
+</section>
+<script src="/js/light-model.js" defer></script>
+<script src="/js/light.js" defer></script>
