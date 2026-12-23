@@ -17,7 +17,7 @@
 
   <header class="site-header" style="background-image: url('{{ headerImage or '/assets/hero.jpg' }}'); background-position: {{ headerPosition or 'center 62%' }};">
     <div class="site-header-inner">
-      <a href="/" class="site-brand"><img src="/assets/logo.png" alt="" class="site-logo"><span class="site-title">{{ site.name }}</span></a>
+      <a href="/" class="site-brand"><img src="/assets/logo.png" alt="" class="site-logo"><span class="site-wordmark-wrap" aria-hidden="true"><span class="site-wordmark"></span></span><span class="sr-only">{{ site.name }}</span></a>
       {% include "nav.njk" %}
     </div>
   </header>

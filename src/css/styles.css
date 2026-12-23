@@ -109,7 +109,21 @@ a { color: inherit; }
   filter: drop-shadow(0 1px 6px rgba(0, 0, 0, 0.35));
 }
 
-.site-brand:hover .site-title { color: var(--accent-soft); }
+/* The name is drawn from saved lettering, not live text, so the curled ampersand
+   stays the same whatever version of Fraunces the browser is given. */
+.site-wordmark {
+  display: block;
+  width: 207.2px;
+  aspect-ratio: 5917.0 / 760.9;
+  background: #F2F3ED;
+  -webkit-mask: url("/assets/wordmark.svg") center / contain no-repeat;
+  mask: url("/assets/wordmark.svg") center / contain no-repeat;
+  transition: background-color 0.2s ease;
+}
+.site-wordmark-wrap { filter: drop-shadow(0 1px 6px rgba(0, 0, 0, 0.35)); }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.site-brand:hover .site-wordmark { background: var(--accent-soft); }
 
 .site-nav {
   display: flex;
