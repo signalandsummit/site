@@ -9,6 +9,14 @@ export default function (eleventyConfig) {
   eleventyConfig.addPassthroughCopy({ "src/assets": "assets" });
   eleventyConfig.addWatchTarget("src/css/");
 
+  // Full-screen interactive pieces for The Lab, copied as they are
+  eleventyConfig.addPassthroughCopy({ "apps/lab": "lab" });
+
+  // Entries in one Lab section, newest first
+  eleventyConfig.addFilter("inSection", (entries, slug) =>
+    entries.filter((e) => e.section === slug).sort((a, b) => b.date.localeCompare(a.date))
+  );
+
   // Curly quotes in markdown text
   eleventyConfig.amendLibrary("md", (md) => md.set({ typographer: true }));
 

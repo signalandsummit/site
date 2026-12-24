@@ -1,0 +1,37 @@
+---
+layout: base.njk
+---
+<div class="subnav">
+  <div class="subnav-inner">
+    <a href="/lab/" class="subnav-title">The Lab</a>
+    <ul class="subnav-list" aria-label="Lab sections">
+      {% for s in labSections %}
+      {% set url = "/lab/" + s.slug + "/" %}
+      <li><a href="{{ url }}"{% if url == page.url %} aria-current="page"{% endif %}>{{ s.title }}</a></li>
+      {% endfor %}
+    </ul>
+  </div>
+</div>
+<main class="page">
+  <div class="page-content">
+    <h1>{{ sectionInfo.title if sectionInfo else title }}</h1>
+    <p>{{ sectionInfo.intro if sectionInfo else intro }}</p>
+    {% for s in labSections %}
+    {% if not sectionInfo or sectionInfo.slug == s.slug %}
+    {% if not sectionInfo %}<h2 class="lab-heading">{{ s.title }}</h2>{% endif %}
+    <ul class="lab-list">
+      {% for e in lab.entries | inSection(s.slug) %}
+      <li class="lab-card">
+        <a href="{{ e.url }}">
+          <img src="{{ e.image }}" alt="" width="1200" height="750" loading="lazy">
+          <span class="lab-title">{{ e.title }}</span>
+          <span class="lab-desc">{{ e.description }}</span>
+          <span class="lab-date">{{ e.date | railDate }}</span>
+        </a>
+      </li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+    {% endfor %}
+  </div>
+</main>

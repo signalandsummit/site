@@ -1,0 +1,9 @@
+---
+pagination:
+  data: labSections
+  size: 1
+  alias: sectionInfo
+permalink: "/lab/{{ sectionInfo.slug }}/"
+eleventyComputed:
+  title: "{{ sectionInfo.title }}"
+---

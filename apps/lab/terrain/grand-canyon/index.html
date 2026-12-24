@@ -1,0 +1,1176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="/assets/favicon.png">
+<title>Grand Canyon 3D — North Rim Lodge</title>
+<style>
+:root{--panel:rgba(16,18,22,.80);--line:rgba(255,255,255,.11);--txt:#ece9e1;--dim:#a8a498;--acc:#f0a35e;--acc2:#7fd1c2}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0b0d10;color:var(--txt);font:13px/1.45 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
+canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;outline:none}
+canvas#gl.drag{cursor:grabbing}
+canvas#gl.pick{cursor:pointer}
+#labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.lbl{position:absolute;left:0;top:0;white-space:nowrap;font-size:11.5px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.95),0 0 8px rgba(0,0,0,.7);transform:translate(-9999px,-9999px);will-change:transform;pointer-events:none;letter-spacing:.01em}
+.lbl .nm{font-weight:600}
+.lbl .el{display:block;font-size:10.5px;color:#f6d9a8;font-weight:500}
+.lbl.place{padding-left:12px}
+.lbl.place::before{content:"";position:absolute;left:0;top:5px;width:7px;height:7px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px rgba(0,0,0,.7)}
+.lbl.place.main::before{background:#ffbf47;width:9px;height:9px;top:4px;left:-1px}
+.lbl.place.main{font-size:13px}
+.lbl.canyon{font-style:italic;color:#e7dfcb;opacity:.85;letter-spacing:.08em;text-transform:uppercase;font-size:10.5px}
+.lbl.wp{font-size:10.5px;padding-left:10px;color:#fff3d6}
+.lbl.wp::before{content:"";position:absolute;left:0;top:5px;width:5px;height:5px;border-radius:50%;background:#fff;box-shadow:0 0 0 1.5px rgba(0,0,0,.7)}
+#tip{position:fixed;left:0;top:0;pointer-events:none;background:rgba(10,11,14,.92);border:1px solid var(--line);padding:6px 9px;border-radius:7px;font-size:12px;transform:translate(-9999px,-9999px);z-index:30;max-width:260px}
+#tip b{color:var(--acc)}
+.panel{background:var(--panel);backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2);border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 40px rgba(0,0,0,.45)}
+#left{position:fixed;left:14px;top:14px;bottom:14px;width:318px;display:flex;flex-direction:column;z-index:10;overflow:hidden}
+#left .scroll{overflow:auto;padding:0 14px 14px;flex:1;scrollbar-width:thin;scrollbar-color:#444 transparent}
+#left header{padding:14px 14px 10px;display:flex;gap:8px;align-items:flex-start;justify-content:space-between}
+.eyebrow{font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--acc)}
+h1{font-size:21px;margin:2px 0 1px;font-weight:650;letter-spacing:-.01em}
+.sub{color:var(--dim);font-size:12px}
+#collapse{background:none;border:1px solid var(--line);color:var(--dim);border-radius:8px;width:28px;height:28px;cursor:pointer;font-size:14px;flex:none}
+#left.min{bottom:auto}
+#left.min .scroll,#left.min .seg{display:none}
+h2{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin:16px 0 8px;font-weight:600;display:flex;justify-content:space-between;align-items:baseline}
+h2 .hint{letter-spacing:0;text-transform:none;font-weight:400;font-size:11px;opacity:.7}
+.seg{display:flex;margin:0 14px 4px;background:rgba(255,255,255,.06);border-radius:10px;padding:3px;gap:3px}
+.seg button{flex:1;background:none;border:0;color:var(--dim);padding:7px 0;border-radius:8px;cursor:pointer;font:inherit;font-weight:600}
+.seg button.on{background:var(--acc);color:#1b1208}
+.seg button:not(.on):hover{color:#fff;background:rgba(255,255,255,.07)}
+#strat{display:flex;gap:8px}
+#col{width:14px;border-radius:5px;overflow:hidden;display:flex;flex-direction:column;position:relative;flex:none;border:1px solid var(--line)}
+#col i{display:block;cursor:pointer;min-height:4px;transition:opacity .15s}
+#ptr{position:absolute;left:-3px;right:-3px;height:2px;background:#fff;box-shadow:0 0 6px #fff;top:0;display:none;pointer-events:none}
+#layers{flex:1;display:flex;flex-direction:column;gap:3px}
+.lrow{display:flex;align-items:center;gap:9px;padding:6px 9px;border-radius:9px;cursor:pointer;border:1px solid transparent;background:rgba(255,255,255,.03);min-height:36px;text-align:left;color:inherit;font:inherit;width:100%}
+.lrow:hover,.lrow.hot{background:rgba(255,255,255,.09)}
+.lrow.on{border-color:var(--acc);background:rgba(240,163,94,.12)}
+.lrow .sw{width:9px;align-self:stretch;border-radius:3px;flex:none}
+.lrow .t{display:flex;flex-direction:column;line-height:1.2;min-width:0}
+.lrow .t b{font-weight:600;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lrow .t span{font-size:11px;color:var(--dim)}
+.trow{display:flex;align-items:center;gap:9px;padding:6px 9px;border-radius:9px;cursor:pointer;border:1px solid transparent;background:rgba(255,255,255,.03);margin-bottom:3px;color:inherit;font:inherit;width:100%;text-align:left}
+.trow:hover{background:rgba(255,255,255,.09)}
+.trow.on{border-color:var(--acc);background:rgba(240,163,94,.12)}
+.trow .dot{width:26px;height:5px;border-radius:3px;flex:none;box-shadow:0 0 0 1px rgba(0,0,0,.5)}
+.trow .t{display:flex;flex-direction:column;line-height:1.2}
+.trow .t b{font-weight:600;font-size:12.5px}
+.trow .t span{font-size:11px;color:var(--dim)}
+.ctl{display:flex;align-items:center;gap:10px;margin:7px 0}
+.ctl label{width:92px;color:var(--dim);font-size:12px;flex:none}
+.ctl input[type=range]{flex:1;accent-color:var(--acc);min-width:0}
+.ctl output{width:50px;text-align:right;font-variant-numeric:tabular-nums;font-size:12px;color:var(--txt)}
+.chk{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chk button{background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--dim);padding:5px 10px;border-radius:999px;cursor:pointer;font:inherit;font-size:12px}
+.chk button.on{color:#1b1208;background:var(--acc2);border-color:transparent;font-weight:600}
+.help{color:var(--dim);font-size:11.5px;line-height:1.55}
+.help kbd{background:rgba(255,255,255,.1);border-radius:4px;padding:0 5px;font:inherit;font-size:11px;color:#fff}
+.note{font-size:11px;color:var(--dim);line-height:1.5;border-top:1px solid var(--line);margin-top:14px;padding-top:10px}
+.note a{color:var(--acc2)}
+#card{position:fixed;right:14px;top:14px;bottom:14px;width:372px;z-index:11;display:none;flex-direction:column;overflow:hidden}
+#card.show{display:flex;animation:slide .28s ease-out}
+@keyframes slide{from{transform:translateX(24px);opacity:0}to{transform:none;opacity:1}}
+#card .band{height:6px;flex:none}
+#card .body{overflow:auto;padding:16px 18px 18px;flex:1;scrollbar-width:thin;scrollbar-color:#444 transparent}
+#card .x{position:absolute;right:10px;top:12px;background:rgba(255,255,255,.08);border:0;color:#fff;width:28px;height:28px;border-radius:50%;cursor:pointer;font-size:15px}
+#card .x:hover{background:rgba(255,255,255,.18)}
+.k{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--acc)}
+#card h3{margin:3px 28px 4px 0;font-size:21px;line-height:1.15;font-weight:650;letter-spacing:-.01em}
+.pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11.5px;background:rgba(255,255,255,.09);margin:4px 5px 4px 0}
+.pill.a{background:rgba(240,163,94,.2);color:#ffd2a1}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.grid div{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.grid small{display:block;color:var(--dim);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase}
+.grid b{font-weight:600;font-size:13px}
+#card p{margin:9px 0;color:#dcd8cd}
+#card h4{margin:15px 0 3px;font-size:11px;letter-spacing:.13em;text-transform:uppercase;color:var(--dim);font-weight:600}
+.btns{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.btn{flex:1;background:rgba(255,255,255,.08);border:1px solid var(--line);color:#fff;padding:9px 10px;border-radius:10px;cursor:pointer;font:inherit;font-weight:600;min-width:90px}
+.btn:hover{background:rgba(255,255,255,.16)}
+.btn.pri{background:var(--acc);color:#1b1208;border-color:transparent}
+.btn.pri:hover{background:#ffb673}
+.btn.on{background:var(--acc2);color:#07211c;border-color:transparent}
+.nav{display:flex;justify-content:space-between;gap:8px;margin-top:12px}
+.nav button{flex:1;font-size:12px}
+svg.prof{width:100%;height:auto;display:block;margin:6px 0}
+.wlist{margin:6px 0 0;padding:0;list-style:none;font-size:12px}
+.wlist li{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid var(--line)}
+.wlist li span:last-child{color:#f6d9a8;font-variant-numeric:tabular-nums;white-space:nowrap}
+#hud{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:9;padding:8px 14px;display:flex;gap:18px;align-items:center;font-size:12.5px;min-width:300px;justify-content:center;pointer-events:none}
+#hv{display:flex;gap:12px;align-items:center}
+#hud b{font-variant-numeric:tabular-nums}
+#hud .sw{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+#hud small{color:var(--dim)}
+#compass{position:fixed;right:400px;bottom:14px;width:64px;height:64px;z-index:9;pointer-events:none;transition:right .25s}
+body.nocard #compass{right:14px}
+#tourbar{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:12;padding:8px 10px 8px 16px;display:none;align-items:center;gap:14px}
+#tourbar.show{display:flex}
+#tourbar .tn{font-weight:600}
+#tourbar .tp{font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums;min-width:128px}
+#tourbar button{background:rgba(255,255,255,.12);border:0;color:#fff;padding:6px 14px;border-radius:9px;cursor:pointer;font:inherit;font-weight:600}
+#loader{position:fixed;inset:0;z-index:100;background:radial-gradient(1200px 700px at 50% 40%,#2a1710,#0b0d10 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;transition:opacity .7s}
+#loader.done{opacity:0;pointer-events:none}
+.ld-t{font-size:34px;font-weight:650;letter-spacing:-.02em}
+.ld-s{color:var(--dim)}
+.ld-b{width:240px;height:3px;background:rgba(255,255,255,.12);border-radius:3px;overflow:hidden;margin-top:6px}
+.ld-b i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
+#err{position:fixed;inset:0;z-index:101;display:none;align-items:center;justify-content:center;text-align:center;padding:30px;background:#0b0d10}
+@media (max-width:860px){
+ #left{width:auto;right:14px;bottom:auto;max-height:62vh}
+ #left.min{max-height:none}
+ #card{left:14px;right:14px;top:auto;width:auto;height:46vh;bottom:62px}
+ #hud{display:none}#compass{display:none}
+}
+</style>
+</head>
+<body class="nocard">
+<div id="loader"><div class="ld-t">Grand Canyon</div><div class="ld-s" id="ldmsg">Carving the canyon…</div><div class="ld-b"><i id="ldbar"></i></div></div>
+<div id="err"><div><h2 style="font-size:18px;letter-spacing:0;text-transform:none;color:#fff;display:block">This 3D view needs WebGL 2</h2><p style="color:#a8a498;max-width:420px">Your browser or device didn't provide a WebGL 2 context. Try a current Chrome, Edge, Firefox or Safari with hardware acceleration enabled.</p></div></div>
+<canvas id="gl" tabindex="0"></canvas>
+<div id="labels"></div>
+<div id="tip"></div>
+
+<aside id="left" class="panel">
+  <header>
+    <div>
+      <a href="/lab/terrain/" style="display:inline-block;margin-bottom:6px;color:inherit;opacity:.75;font:12px/1.4 ui-monospace,Menlo,monospace;text-decoration:none">&larr; signal &amp; summit</a>
+      <div class="eyebrow">North Rim · Arizona</div>
+      <h1>Grand Canyon 3D</h1>
+      <div class="sub">Focus: Grand Canyon Lodge site &amp; Bright Angel Point</div>
+    </div>
+    <button id="collapse" title="Collapse panel">–</button>
+  </header>
+  <div class="seg" id="modes"><button data-m="orbit" class="on">Orbit</button><button data-m="fly">Fly</button><button data-m="tour">Tour</button></div>
+  <div class="scroll">
+    <h2>Rock layers <span class="hint">click for details</span></h2>
+    <div id="strat"><div id="col"><div id="ptr"></div></div><div id="layers"></div></div>
+
+    <h2>Hiking trails <span class="hint">click to inspect</span></h2>
+    <div id="trails"></div>
+
+    <h2>Display</h2>
+    <div class="ctl"><label for="exag">Vertical stretch</label><input id="exag" type="range" min="1" max="3" step="0.1" value="1.6"><output id="exagv">1.6×</output></div>
+    <div class="ctl"><label for="tod">Time of day</label><input id="tod" type="range" min="6.5" max="17.5" step="0.1" value="16"><output id="todv">4:00 PM</output></div>
+    <div class="chk" id="toggles">
+      <button data-t="contours">Elevation contours</button>
+      <button data-t="trails" class="on">Trails</button>
+      <button data-t="pins" class="on">Layer pins</button>
+      <button data-t="labels" class="on">Labels</button>
+    </div>
+    <div class="btns"><button class="btn" id="reset">Reset view</button><button class="btn" id="r2r">Rim-to-rim flight</button></div>
+
+    <h2>Controls</h2>
+    <div class="help">
+      <b>Orbit:</b> drag to spin · right-drag / <kbd>Shift</kbd>-drag to pan · scroll to zoom<br>
+      <b>Fly:</b> <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move · drag to look · <kbd>Q</kbd>/<kbd>E</kbd> down/up · <kbd>Shift</kbd> boost · scroll = speed<br>
+      <b>Hover</b> the terrain for elevation &amp; rock layer; <b>click</b> it (or a pin) to open a layer card. Keys: <kbd>O</kbd> orbit · <kbd>F</kbd> fly · <kbd>T</kbd> tour · <kbd>R</kbd> reset
+    </div>
+    <div class="note">
+      Terrain is a stylized procedural model, not survey data: it is calibrated to published landmark elevations (North Kaibab trailhead 8,241 ft, river ≈ 2,400 ft) and the real order and colors of the rock layers. Trail routes and distances between places are approximate; elevations and lengths in cards come from National Park Service sources (
+      <a href="https://www.nps.gov/grca/planyourvisit/trail-distances.htm" target="_blank" rel="noopener">trail distances</a>,
+      <a href="https://www.nps.gov/articles/000/grcatime-numeric-ages.htm" target="_blank" rel="noopener">rock ages</a>). Check <a href="https://www.nps.gov/grca" target="_blank" rel="noopener">nps.gov/grca</a> for current trail and North Rim facility status before you go.
+    </div>
+  </div>
+</aside>
+
+<aside id="card" class="panel"></aside>
+<div id="tourbar" class="panel"><span class="tn" id="tname">Tour</span><span class="tp" id="tprog"></span><button id="tstop">Stop</button></div>
+<div id="hud" class="panel"><span id="hv">Hover over the canyon</span></div>
+<svg id="compass" viewBox="-32 -32 64 64"><circle r="30" fill="rgba(16,18,22,.75)" stroke="rgba(255,255,255,.18)"/><g id="needle"><path d="M0,-24 L5,0 L0,-4 L-5,0Z" fill="#f0a35e"/><path d="M0,24 L5,0 L0,4 L-5,0Z" fill="#777"/><text y="-13" x="0" font-size="9" fill="#fff" text-anchor="middle" font-weight="700" transform="translate(0,-14)">N</text></g></svg>
+
+<script>
+(()=>{
+'use strict';
+/* ====================================================================== helpers */
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const clamp=(x,a,b)=>x<a?a:x>b?b:x, lerp=(a,b,t)=>a+(b-a)*t;
+const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
+const M2FT=3.28084, fmtFt=m=>Math.round(m*M2FT).toLocaleString('en-US'), fmtM=m=>Math.round(m).toLocaleString('en-US');
+const tick=()=>new Promise(r=>setTimeout(r,0));
+const setProg=(p,msg)=>{$('#ldbar').style.width=(p*100)+'%';if(msg)$('#ldmsg').textContent=msg;};
+function hash(ix,iz,s){let h=Math.imul(ix,374761393)^Math.imul(iz,668265263)^Math.imul(s,1442695041);h=Math.imul(h^(h>>>13),1274126177);h^=h>>>16;return (h>>>0)/4294967296;}
+function vnoise(x,z,s){const ix=Math.floor(x),iz=Math.floor(z),fx=x-ix,fz=z-iz,ux=fx*fx*(3-2*fx),uz=fz*fz*(3-2*fz);
+  const a=hash(ix,iz,s),b=hash(ix+1,iz,s),c=hash(ix,iz+1,s),d=hash(ix+1,iz+1,s);return a+(b-a)*ux+(c-a)*uz+(a-b-c+d)*ux*uz;}
+function fbm(x,z,o,s){let v=0,a=.5,f=1,n=0;for(let i=0;i<o;i++){v+=a*vnoise(x*f,z*f,s+i*17);n+=a;a*=.5;f*=2.03;}return v/n;}
+
+/* ====================================================================== domain */
+const X0=-16000,X1=16000,Z0=-9000,Z1=21000,NX=640,NZ=600,CELL=50,VX=NX+1,VZ=NZ+1,NV=VX*VZ;
+const H0=1777,PIV=1400,BASE=250,TMAX=0.2015;
+const RIV0=735;
+const riverY=x=>RIV0+0.0016*(x+3400);
+const plateauY=(x,z)=>{
+  let p=2512+(z<0?-0.008*z:-0.024*z);
+  const r=(x-z)/1000*0.5; p+=18*Math.max(0,r-2);
+  p+=(fbm(x/1800,z/1800,4,3)-.5)*34;
+  return p;};
+// layer boundaries (m above sea level near the lodge) bottom→top; 10 layers
+const LB=[1117,1197,1337,1467,1717,2112,2217,2332,2412];
+const BN=LB.map(b=>(b-RIV0)/H0);
+const PRO=[[0,0],[.003,15],[.024,382],[.0275,462],[.092,602],[.103,732],[.1075,982],[.1315,1110],[.133,1150],[.1535,1225],[.155,1265],[.1715,1320],[.175,1377],[.190,1482],[.1925,1597],[.1985,1677],[.2015,1777]];
+function prof(t){if(t>=TMAX)return 1;if(t<=0)return 0;for(let i=1;i<PRO.length;i++){if(t<=PRO[i][0]){const a=PRO[i-1],b=PRO[i];return(a[1]+(b[1]-a[1])*(t-a[0])/(b[0]-a[0]))/H0;}}return 1;}
+const warp=(x,z)=>[(fbm(x/5200,z/5200,3,1)-.5)*2600+(fbm(x/1700,z/1700,3,2)-.5)*800+(fbm(x/520,z/520,2,8)-.5)*160,(fbm(x/5200,z/5200,3,5)-.5)*2600+(fbm(x/1700,z/1700,3,6)-.5)*800+(fbm(x/520,z/520,2,9)-.5)*160];
+
+/* canyon features (km, x east / z south, lodge at origin). head→mouth. */
+const FEAT=[
+ {id:'river',main:true,Wn:10.3,Ws:5.2,pts:[[-17,9.0],[-12,9.9],[-8,10.9],[-5.5,10.9],[-3.4,10.4],[0,10.45],[3,10.2],[6,9.4],[9,9.2],[12,9.9],[17,10.7]]},
+ {id:'ba',name:'Bright Angel Canyon',W:2.0,gm:0,p:1.6,pts:[[3.5,-4.2],[2.5,-2.2],[1.5,-.5],[.9,1.4],[.2,3.2],[-.6,4.8],[-1.4,6.4],[-2.2,8.0],[-3.0,9.3],[-3.4,10.4]]},
+ {id:'tr',name:'The Transept',W:1.35,join:'ba',p:1.6,pts:[[-.3,-2.3],[-.7,-.6],[-1.0,.8],[-1.3,2.4],[-.6,3.0],[.2,3.2]]},
+ {id:'rs',name:'Roaring Springs Canyon',W:1.5,join:'ba',p:1.6,pts:[[-1.7,-2.3],[-2.8,-.6],[-3.1,1.4],[-2.4,3.4],[-1.3,4.6],[-.6,4.8]]},
+ {id:'hc',name:'Haunted Canyon',W:1.7,gm:0,p:1.6,pts:[[-7.2,-1.5],[-6.5,.9],[-6.0,3.5],[-5.8,6.5],[-5.5,10.9]]},
+ {id:'cc',name:'Clear Creek',W:1.9,gm:0,p:1.6,pts:[[6.8,.5],[6.0,3.5],[4.6,6.8],[3.6,10.1]]},
+ {id:'e2',W:2.2,gm:0,p:1.6,pts:[[11.5,2.0],[10.2,5.2],[9.0,9.2]]},
+ {id:'w2',W:1.8,gm:0,p:1.6,pts:[[-11.5,2.0],[-10.5,5.5],[-9.6,10.4]]},
+ {id:'gc',name:'Garden Creek',W:1.5,gm:0,p:1.6,pts:[[-7.4,15.8],[-6.8,14.0],[-6.1,12.7],[-5.6,11.5],[-5.5,10.95]]},
+ {id:'pc',name:'Pipe Creek',W:1.2,gm:0,p:1.6,pts:[[-4.9,15.7],[-4.9,13.5],[-4.4,11.5],[-4.1,10.6]]},
+ {id:'cr',name:'Cremation Creek',W:1.3,gm:0,p:1.6,pts:[[-.6,15.7],[-1.1,13.8],[-1.3,12.0],[-1.2,10.5]]},
+];
+function cr(p0,p1,p2,p3,t){const t2=t*t,t3=t2*t;return[0,1].map(a=>.5*((2*p1[a])+(-p0[a]+p2[a])*t+(2*p0[a]-5*p1[a]+4*p2[a]-p3[a])*t2+(-p0[a]+3*p1[a]-3*p2[a]+p3[a])*t3));}
+function densify(pts,step){const out=[];for(let i=0;i<pts.length-1;i++){const p0=pts[Math.max(0,i-1)],p1=pts[i],p2=pts[i+1],p3=pts[Math.min(pts.length-1,i+2)];const L=Math.hypot(p2[0]-p1[0],p2[1]-p1[1]);const n=Math.max(1,Math.ceil(L/step));for(let k=0;k<n;k++)out.push(cr(p0,p1,p2,p3,k/n));}out.push(pts[pts.length-1].slice());return out;}
+function prep(f){
+  const d=densify(f.pts.map(p=>[p[0]*1000,p[1]*1000]),150);
+  f.n=d.length;f.x=new Float64Array(f.n);f.z=new Float64Array(f.n);f.cum=new Float64Array(f.n);
+  for(let i=0;i<f.n;i++){f.x[i]=d[i][0];f.z[i]=d[i][1];if(i)f.cum[i]=f.cum[i-1]+Math.hypot(f.x[i]-f.x[i-1],f.z[i]-f.z[i-1]);}
+  f.total=f.cum[f.n-1];
+  f.R=f.main?(f.Wn*1000*1.15+1500):(f.W*1000*1.15+1300);
+  f.gh=1;
+}
+FEAT.forEach(prep);
+const FBY={};FEAT.forEach(f=>FBY[f.id]=f);
+function nearestU(f,x,z){let best=1e18,bu=0;for(let i=0;i<f.n-1;i++){const dx=f.x[i+1]-f.x[i],dz=f.z[i+1]-f.z[i],L2=dx*dx+dz*dz;let t=((x-f.x[i])*dx+(z-f.z[i])*dz)/L2;t=clamp(t,0,1);const qx=f.x[i]+t*dx,qz=f.z[i]+t*dz,d=(x-qx)**2+(z-qz)**2;if(d<best){best=d;bu=(f.cum[i]+t*Math.sqrt(L2))/f.total;}}return bu;}
+function featPoint(f,u){const s=clamp(u,0,1)*f.total;let i=1;while(i<f.n-1&&f.cum[i]<s)i++;const L=f.cum[i]-f.cum[i-1]||1,t=(s-f.cum[i-1])/L;return[f.x[i-1]+(f.x[i]-f.x[i-1])*t,f.z[i-1]+(f.z[i]-f.z[i-1])*t];}
+/* procedural side canyons: give the rims their ragged, buttes-and-amphitheaters look */
+let _kid=0;const rr=(a,b)=>hash(a,b,99);
+function kids(parent,us,Lmin,Lmax,Wmin,Wmax,p,sides,jn){
+  us.forEach((u0,ii)=>{for(const side of sides){const key=_kid*7+ii*3+(side>0?1:0);if(rr(key,1)<.18)continue;
+    const u=clamp(u0+(rr(key,2)-.5)*.05,.02,.98),q=featPoint(parent,u),a=featPoint(parent,u-.012),b=featPoint(parent,u+.012);
+    let tx=b[0]-a[0],tz=b[1]-a[1];const l=Math.hypot(tx,tz)||1;tx/=l;tz/=l;
+    // river runs west→east: side>0 means south; for other parents use the perpendicular
+    let nx=-tz*side,nz=tx*side;if(parent.main){nx=0;nz=side;}
+    const ang=(rr(key,3)-.5)*.9;let dx=nx*Math.cos(ang)-nz*Math.sin(ang)-tx*.45,dz=nx*Math.sin(ang)+nz*Math.cos(ang)-tz*.45;const dl=Math.hypot(dx,dz);dx/=dl;dz/=dl;
+    const L=(Lmin+(Lmax-Lmin)*rr(key,4))*1000,px=-dz,pz=dx,w1=(rr(key,5)-.5)*700,w2=(rr(key,6)-.5)*700;
+    const m=[q[0],q[1]],m1=[q[0]+dx*L*.3+px*w1,q[1]+dz*L*.3+pz*w1],m2=[q[0]+dx*L*.66+px*w2,q[1]+dz*L*.66+pz*w2],h=[q[0]+dx*L,q[1]+dz*L];
+    if(h[1]<Z0+800||h[1]>Z1-800||h[0]<X0+600||h[0]>X1-600)continue;
+    const f={id:'k'+(_kid++),W:Wmin+(Wmax-Wmin)*rr(key,7),p,pts:[h,m2,m1,m].map(v=>[v[0]/1000,v[1]/1000])};
+    if(jn)f.join=parent.id;else f.gm=0;
+    prep(f);FEAT.push(f);FBY[f.id]=f;}});
+}
+{ // river tributaries (north rim side long, south rim side shorter)
+  const rv=FBY.river,us=[];for(let x=-15.2;x<15;x+=1.75){const u=nearestU(rv,x*1000,10000);if((x>-4.4&&x<-2.4)||(x>-6.4&&x<-4.7)||(x>-1.8&&x<-.5)||(x>3.0&&x<4.2)||(x>8.4&&x<9.6)||(x>-10.2&&x<-9.0))continue;us.push(u);}
+  kids(rv,us,3.2,7.5,.55,.9,2.2,[-1],false);
+  kids(rv,us.map(u=>u+.012),2.6,4.2,.5,.8,2.2,[1],false);
+  kids(FBY.ba,[.3,.45,.62,.8,.9],1.6,3.0,.45,.7,2.0,[-1,1],true);
+  kids(FBY.rs,[.35,.6,.82],1.4,2.4,.4,.6,2.0,[-1,1],true);
+  kids(FBY.hc,[.3,.5,.7,.85],1.6,3.0,.45,.7,2.0,[-1,1],true);
+  kids(FBY.cc,[.35,.6,.85],1.6,3.0,.45,.7,2.0,[-1,1],true);
+  kids(FBY.e2,[.4,.7],1.6,2.6,.45,.7,2.0,[-1,1],true);
+  kids(FBY.w2,[.4,.7],1.6,2.6,.45,.7,2.0,[-1,1],true);
+}
+const gFun=(f,u)=>f.gm+(f.gh-f.gm)*Math.pow(1-u,f.p);
+FEAT.forEach(f=>{if(f.join){const j=FBY[f.join];f.gm=gFun(j,nearestU(j,f.x[f.n-1],f.z[f.n-1]));}});
+const widthAt=(f,u)=>f.W*(.22+.78*Math.pow(u,.75));
+
+/* ====================================================================== terrain arrays */
+const HT=new Float32Array(NV),PLT=new Float32Array(NV),STR=new Float32Array(NV),NRM=new Float32Array(NV*3);
+function hAtReal(x,z){let gx=clamp((x-X0)/CELL,0,NX-1e-4),gz=clamp((z-Z0)/CELL,0,NZ-1e-4);const i=gx|0,j=gz|0,fx=gx-i,fz=gz-j,k=j*VX+i;
+  return HT[k]*(1-fx)*(1-fz)+HT[k+1]*fx*(1-fz)+HT[k+VX]*(1-fx)*fz+HT[k+VX+1]*fx*fz;}
+function sAt(x,z){let gx=clamp((x-X0)/CELL,0,NX-1e-4),gz=clamp((z-Z0)/CELL,0,NZ-1e-4);const i=gx|0,j=gz|0,fx=gx-i,fz=gz-j,k=j*VX+i;
+  return STR[k]*(1-fx)*(1-fz)+STR[k+1]*fx*(1-fz)+STR[k+VX]*(1-fx)*fz+STR[k+VX+1]*fx*fz;}
+function nAt(x,z){const gx=clamp(Math.round((x-X0)/CELL),0,NX),gz=clamp(Math.round((z-Z0)/CELL),0,NZ),k=(gz*VX+gx)*3;return[NRM[k],NRM[k+1],NRM[k+2]];}
+let exag=1.6;
+const hT=(x,z)=>PIV+(hAtReal(x,z)-PIV)*exag;
+const layerOf=nh=>{let k=0;for(let i=0;i<9;i++)if(nh>BN[i])k=i+1;return k;};
+
+async function buildTerrain(){
+  const WX=new Float32Array(NV),WZ=new Float32Array(NV);
+  for(let j=0;j<VZ;j++){const z=Z0+j*CELL;for(let i=0;i<VX;i++){const w=warp(X0+i*CELL,z);WX[j*VX+i]=w[0];WZ[j*VX+i]=w[1];}
+    if(j%100===0){setProg(.02+.1*j/VZ,'Warping rock…');await tick();}}
+  const tmin=new Float32Array(NV).fill(1),dist=new Float32Array(NV),uu=new Float32Array(NV),sd=new Uint8Array(NV);
+  const bil=(a,gx,gz)=>{gx=clamp(gx,0,NX-1e-4);gz=clamp(gz,0,NZ-1e-4);const i=gx|0,j=gz|0,fx=gx-i,fz=gz-j,k=j*VX+i;return a[k]*(1-fx)*(1-fz)+a[k+1]*fx*(1-fz)+a[k+VX]*(1-fx)*fz+a[k+VX+1]*fx*fz;};
+  let fi=0;
+  for(const f of FEAT){
+    dist.fill(1e14);
+    for(let s=0;s<f.n-1;s++){
+      const ax=f.x[s],az=f.z[s],bx=f.x[s+1],bz=f.z[s+1],dx=bx-ax,dz=bz-az,L2=dx*dx+dz*dz,L=Math.sqrt(L2),R=f.R;
+      const i0=Math.max(0,Math.floor((Math.min(ax,bx)-R-X0)/CELL)),i1=Math.min(NX,Math.ceil((Math.max(ax,bx)+R-X0)/CELL));
+      const j0=Math.max(0,Math.floor((Math.min(az,bz)-R-Z0)/CELL)),j1=Math.min(NZ,Math.ceil((Math.max(az,bz)+R-Z0)/CELL));
+      for(let j=j0;j<=j1;j++){const pz=Z0+j*CELL;for(let i=i0;i<=i1;i++){const px=X0+i*CELL;let t=((px-ax)*dx+(pz-az)*dz)/L2;t=t<0?0:t>1?1:t;const qx=ax+t*dx-px,qz=az+t*dz-pz,d2=qx*qx+qz*qz,k=j*VX+i;
+        if(d2<dist[k]){dist[k]=d2;uu[k]=(f.cum[s]+t*L)/f.total;sd[k]=(dx*(pz-az)-dz*(px-ax))>=0?1:0;}}}
+    }
+    for(let k=0;k<NV;k++){const d=dist[k];if(d<1e13)dist[k]=Math.sqrt(d);}
+    for(let j=0;j<VZ;j++){for(let i=0;i<VX;i++){
+      const k=j*VX+i,gx=i+WX[k]/CELL,gz=j+WZ[k]/CELL;
+      const d=bil(dist,gx,gz);if(d>f.R)continue;
+      const u=bil(uu,gx,gz);let W;
+      if(f.main){const kk=clamp(Math.round(gz),0,NZ)*VX+clamp(Math.round(gx),0,NX);W=(sd[kk]?f.Ws:f.Wn)*1000;}
+      else W=widthAt(f,u)*1000;
+      const x=X0+i*CELL,z=Z0+j*CELL;
+      let s=d/W*(1+.24*(fbm(x/2600,z/2600,3,7)-.5));
+      if(s>=1)continue;
+      const g=f.main?0:gFun(f,u),t=1-(1-s)*(1-g);
+      if(t<tmin[k])tmin[k]=t;}}
+    fi++;setProg(.12+.38*fi/FEAT.length,'Cutting '+(f.name||'side canyons')+'…');await tick();
+  }
+  for(let j=0;j<VZ;j++){const z=Z0+j*CELL;
+    for(let i=0;i<VX;i++){const k=j*VX+i,x=X0+i*CELL;
+      let tn=tmin[k]*TMAX;
+      const rg1=1-Math.abs(2*fbm(x/1100,z/1100,3,31)-1),rg2=1-Math.abs(2*fbm(x/330,z/330,3,33)-1);
+      const nz=(fbm(x/4600,z/4600,3,21)-.5)*.05+(fbm(x/1500,z/1500,3,24)-.5)*.024+(fbm(x/520,z/520,3,23)-.5)*.008+(rg1-.6)*.012+(rg2-.6)*.005;
+      tn+=nz*smooth(.008,.03,tn)*(1-smooth(.965,1.0,tmin[k]));
+      const R=riverY(x),P=plateauY(x,z);
+      let y=R+(P-R)*prof(Math.max(0,tn));
+      const sm=smooth(.008,.032,tn);
+      y+=((fbm(x/90,z/90,3,9)-.5)*10+(fbm(x/260,z/260,3,11)-.5)*22)*sm;
+      HT[k]=y;PLT[k]=P;STR[k]=(y-R)/(P-R);}
+    if(j%60===0){setProg(.5+.25*j/VZ,'Shaping cliffs and benches…');await tick();}}
+  for(let j=0;j<VZ;j++)for(let i=0;i<VX;i++){const k=j*VX+i,l=HT[j*VX+Math.max(0,i-1)],r=HT[j*VX+Math.min(NX,i+1)],u=HT[Math.max(0,j-1)*VX+i],d=HT[Math.min(NZ,j+1)*VX+i];
+    let nx=(l-r)/(2*CELL),nz=(u-d)/(2*CELL),ny=1,len=Math.hypot(nx,ny,nz);NRM[k*3]=nx/len;NRM[k*3+1]=1/len;NRM[k*3+2]=nz/len;}
+}
+
+/* ====================================================================== content */
+const LAYERS=[
+ {id:'vishnu',name:'Vishnu Schist & Zoroaster Granite',short:'Vishnu Schist',age:'≈ 1.84–1.68 billion yrs',ageShort:'1.8 billion yrs',color:[.20,.17,.19],expr:'Cliff / gorge',
+  rock:'Dark metamorphic schist threaded with pink granite',thick:'Inner gorge walls ≈ 1,000+ ft',
+  what:'The basement of the canyon. Ocean sediments and volcanic rock were buried, cooked and squeezed into schist when ancient mountains collided about 1.8 billion years ago; molten granite then intruded as pink veins. Today the Colorado River grinds through it, carving the narrow, nearly black Inner Gorge.',
+  clues:'No fossils—heat and pressure erased anything that lived here. Look for the knife-edge contact with the tan Tapeats above: the Great Unconformity, where more than a billion years of rock record is missing in places.',
+  see:'Down at the river near Phantom Ranch and the mouth of Bright Angel Creek—about 5,800 ft below the lodge.'},
+ {id:'tapeats',name:'Tapeats Sandstone',short:'Tapeats Sandstone',age:'≈ 510–525 million yrs',ageShort:'≈ 520 million yrs',color:[.42,.29,.21],expr:'Cliff / ledge',
+  rock:'Coarse brown sandstone & conglomerate',thick:'≈ 100–300 ft',
+  what:'The first layer laid down by the shallow Cambrian sea as it crept east over the eroded basement. Beaches and sandy seafloor hardened into a tough brown ledge that forms a platform for the softer layers above.',
+  clues:'Ripple marks, worm burrows and other trace fossils; trilobite tracks are rare. It is the bottom of the Tonto Group.',
+  see:'A dark brown ledge directly above the Inner Gorge—on the North Kaibab Trail near Ribbon Falls.'},
+ {id:'bright',name:'Bright Angel Shale',short:'Bright Angel Shale',age:'≈ 506–515 million yrs',ageShort:'≈ 510 million yrs',color:[.50,.56,.42],expr:'Slope / platform',
+  rock:'Green-gray shale, siltstone & thin sandstone',thick:'≈ 300–450 ft',
+  what:'Muddy seafloor, like today\'s Gulf of Mexico. Because shale erodes easily it melts into a broad slope, and where it sits on the hard Tapeats it makes the wide Tonto Platform seen across the inner canyon.',
+  clues:'The most fossil-rich of the Tonto layers—trilobites, brachiopods and tracks. Cottonwood Campground (4,080 ft) sits in this zone.',
+  see:'Green-gray slopes and benches in the middle of Bright Angel Canyon.'},
+ {id:'muav',name:'Muav Limestone',short:'Muav Limestone',age:'≈ 504–505 million yrs',ageShort:'≈ 505 million yrs',color:[.62,.60,.52],expr:'Ledges',
+  rock:'Mottled gray limestone & dolomite',thick:'≈ 400+ ft',
+  what:'A warm, clear, tropical sea—comparable to the Bahama Banks—deposited lime mud that hardened into thin-bedded gray limestone. It forms small cliffs and ledges beneath the great Redwall.',
+  clues:'Fractured limestones like this and the Redwall above carry rain and snowmelt from the Kaibab Plateau underground; springs such as Roaring Springs—the water source for both rims—emerge in the canyon below the rim.',
+  see:'Gray ledges below the Redwall cliffs, around the Roaring Springs junction.'},
+ {id:'redwall',name:'Redwall Limestone',short:'Redwall Limestone',age:'≈ 340 million yrs',ageShort:'≈ 340 million yrs',color:[.67,.39,.31],expr:'Sheer cliff',
+  rock:'Massive gray limestone, stained red',thick:'≈ 500–800 ft',
+  what:'The canyon\'s most dramatic cliff. It is really gray limestone from a Mississippian sea; red mud washing down from the Hermit and Supai layers above stains it the rust color that gave it its name. It is the great barrier on the North Kaibab Trail—the path threads along ledges beside it.',
+  clues:'Fossil crinoids, corals and cephalopods; solution caves honeycomb the cliff. A thin, patchy Devonian layer (Temple Butte Formation, ≈385 million yrs) lies beneath it in places.',
+  see:'The tall red cliff band in Roaring Springs Canyon, directly below the Supai slopes.'},
+ {id:'supai',name:'Supai Group',short:'Supai Group',age:'≈ 315–285 million yrs',ageShort:'≈ 300 million yrs',color:[.56,.28,.21],expr:'Ledges & slopes',
+  rock:'Red-brown sandstone, siltstone & mudstone',thick:'≈ 600–1,000+ ft',
+  what:'A stack of four formations (Watahomigi, Manakacha, Wescogame and Esplanade) laid down on a coastal plain where rivers, tides and shifting seas alternated. The result is a staircase of red ledges and slopes; the Esplanade Sandstone at the top forms the prominent bench seen across the canyon\'s west.',
+  clues:'Plant fossils and reptile & amphibian trackways. The Supai Tunnel on the North Kaibab Trail (6,800 ft) is cut through this layer.',
+  see:'Red ledgy slopes on the canyon walls below the Hermit slope.'},
+ {id:'hermit',name:'Hermit Formation',short:'Hermit Formation',age:'≈ 285 million yrs',ageShort:'≈ 285 million yrs',color:[.70,.34,.23],expr:'Slope',
+  rock:'Brick-red mudstone & siltstone',thick:'≈ 200–300 ft',
+  what:'Muddy floodplains of seasonal rivers, thick with iron oxide, now a soft brick-red slope under the Coconino cliff. It sheds the red mud that stains everything below it.',
+  clues:'Fossil ferns, conifers and insect, amphibian and early-reptile traces record a humid landscape that preceded the desert above.',
+  see:'The red slope immediately below the pale Coconino cliff.'},
+ {id:'coconino',name:'Coconino Sandstone',short:'Coconino Sandstone',age:'≈ 280 million yrs',ageShort:'≈ 280 million yrs',color:[.93,.85,.68],expr:'Cliff',
+  rock:'Cream, cross-bedded dune sandstone',thick:'≈ 300–350 ft here (to 600 ft west)',
+  what:'The sand sea of an enormous Permian desert. The slanting lines inside the cliff are the frozen faces of wind-blown dunes. Pale and sheer, it is the white band that stands out between the red layers.',
+  clues:'Famous for fossil trackways of reptiles and arthropods, often preserved on the slanting dune faces. The Coconino Overlook is the first named landmark on the North Kaibab Trail (≈0.7 mi).',
+  see:'The cream cliff just below the rim\'s two limestone layers.'},
+ {id:'toroweap',name:'Toroweap Formation',short:'Toroweap Formation',age:'≈ 275 million yrs',ageShort:'≈ 275 million yrs',color:[.78,.68,.50],expr:'Slope / ledges',
+  rock:'Gray-yellow sandstone, limestone & gypsum',thick:'≈ 200–300 ft',
+  what:'A sea advancing and retreating over the edge of the desert left a mixed layer of sandstone, limestone and gypsum. It erodes into a sloping, yellow-tan band between the Kaibab cap and the Coconino cliff.',
+  clues:'Marine invertebrates such as brachiopods show the sea was flooding back over the dunes.',
+  see:'The yellow-tan slope immediately under the rim cliff.'},
+ {id:'kaibab',name:'Kaibab Limestone',short:'Kaibab Limestone',age:'≈ 270 million yrs',ageShort:'≈ 270 million yrs',color:[.84,.80,.68],expr:'Rim cap',
+  rock:'Cherty, fossil-rich limestone & sandstone',thick:'≈ 100–350 ft (varies widely)',
+  what:'The youngest layer in the canyon and the caprock of both rims. Deposited in a warm, shallow sea, it is hard and resistant, so it forms the sheer top ledge and the flat Kaibab Plateau on which the lodge, campground and ponderosa-spruce-aspen forest of the North Rim sit.',
+  clues:'Fossil sponges, brachiopods, crinoids, corals and even shark teeth. Bright Angel Point is a narrow peninsula of this layer, standing out between The Transept and Bright Angel Canyon.',
+  see:'Underfoot on the lodge terrace and on the Bright Angel Point Trail.'},
+];
+const LAYER_TARGET=[[-3.3,10.15],[-2.3,8.1],[-1.55,6.8],[-.9,5.4],[-.15,4.0],[.5,3.0],[.8,2.4],[.8,1.6],[.5,1.0],[.1,.6]];
+
+const PLACES={
+ lodge:{name:'Grand Canyon Lodge site',kind:'main',ft:8255,
+  blurb:'The North Rim\'s focal point: the lodge terrace sits on Kaibab Limestone at the head of The Transept, on the Kaibab Plateau at roughly 8,250 ft. From here the Bright Angel Point Trail, Transept Trail and Bridle Path radiate out. The historic lodge was lost in the July 2025 Dragon Bravo Fire—the NPS now calls it the “former” lodge, and the developed area was closed until further notice at its last update. Check nps.gov/grca for current status.'},
+ tip:{name:'Bright Angel Point',ft:8148,
+  blurb:'A narrow Kaibab Limestone peninsula (8,148 ft / 2,484 m) between The Transept and Bright Angel Canyon, reached by a 0.5-mile round-trip paved trail from the lodge. From the point you look down the length of Bright Angel Canyon toward the Colorado River and, on a clear day, can see the South Rim’s Grand Canyon Village.'},
+ phantom:{name:'Phantom Ranch',ft:2546,
+  blurb:'An inner-canyon oasis beside Bright Angel Creek, 2,546 ft in the Inner Gorge near the river (NPS). Rim-to-rim hiking from the South Rim to the North Rim is 21 miles (34 km). Lodging and meals require reservations.'},
+ roaring:{name:'Roaring Springs',ft:5220,
+  blurb:'4.7 miles down the North Kaibab Trail at 5,220 ft: a spring gushing from the cliffs above the junction of Roaring Springs and Bright Angel canyons, the water source for both rims.'},
+ imperial:{name:'Point Imperial',ft:8803,
+  blurb:'The highest point on the rim of Grand Canyon at 8,803 ft (2,683 m), looking east over the Painted Desert and the eastern canyon. In reality it lies about 11 road-miles from the lodge—the Ken Patrick Trail connects it to the North Kaibab trailhead.'},
+ uncle:{name:'Uncle Jim Point',ft:8336,blurb:'8,336 ft (NPS map): a rocky finger on the rim overlooking the North Kaibab Trail switchbacks, the end of the 5-mile round-trip Uncle Jim Trail.'},
+ widforss:{name:'Widforss Point',ft:7900,blurb:'7,900 ft (NPS map): the remote viewpoint at the end of the 5-mile one-way Widforss Trail, named for landscape painter Gunnar Widforss.'},
+ gardens:{name:'Havasupai Gardens',ft:3800,blurb:'Formerly Indian Garden, at 3,800 ft on the Bright Angel Trail (NPS): a green oasis fed by Garden Creek on the Tonto Platform, 4.5 miles below the South Rim.'},
+ sr:{name:'South Rim · Bright Angel Trailhead',ft:6860,blurb:'6,860 ft (NPS). The Bright Angel Trail descends 4,460 ft to the river along Garden Creek, following the Bright Angel Fault.'},
+ yaki:{name:'South Kaibab Trailhead',ft:7260,blurb:'7,260 ft (NPS), near Yaki Point: the ridge-top start of the South Kaibab Trail, which drops ≈4,860 ft to the Colorado River.'},
+ river:{name:'Colorado River',ft:2400,blurb:'The river that carved the canyon runs at roughly 2,400 ft here—some 5,850 ft below the North Kaibab trailhead. In this model it flows west (left) through the Inner Gorge.'},
+};
+
+const TRAILS=[
+ {id:'nk',name:'North Kaibab Trail',color:'#ff8a1f',miles:14.2,km:22.9,drop:'5,850 ft (1,780 m) down to the river',diff:'Strenuous',
+  th:'8,241 ft (2,512 m)',summary:'The park\'s steepest corridor trail drops from spruce-fir forest on the North Rim through every layer to Phantom Ranch. It starts at the head of Roaring Springs Canyon, passes through Supai Tunnel, follows ledges above the Redwall, then runs along Bright Angel Creek to the river.',
+  notes:['The NPS calls it the least visited but most difficult of the three maintained corridor trails.','Do not attempt rim-to-river-and-back in one day.','Water sources are seasonal; confirm with the NPS before hiking.'],
+  wps:[['North Kaibab Trailhead',0,8241],['Supai Tunnel',1.7,6800],['Roaring Springs',4.7,5220],['Pumphouse Residence',5.4,4600],['Cottonwood Campground',6.8,4080],['Ribbon Falls',8.4,3720],['Phantom Ranch',13.6,2546]],extra:[['Colorado River',14.2,2400]]},
+ {id:'bap',name:'Bright Angel Point Trail',color:'#ffe14d',miles:.5,km:.8,drop:'≈ 100 ft below the lodge terrace',diff:'Easy–moderate (steep, exposed)',
+  th:'≈ 8,255 ft at the lodge',summary:'A short paved walk down a narrow limestone spine to the overlook at Bright Angel Point, with drop-offs on both sides.',
+  notes:['0.5 mile round trip; allow about 30 minutes (NPS).','Exposed to lightning in summer storms.','Was closed for repairs in 2025—check the NPS.'],
+  ends:['Lodge terrace ≈ 8,255 ft','Bright Angel Point 8,148 ft']},
+ {id:'tra',name:'Transept Trail',color:'#6ee7b7',miles:2,km:3.2,drop:'≈ 150 ft rolling',diff:'Easy–moderate',
+  th:'Lodge → campground',summary:'Follows the rim of The Transept, a side canyon just west of the lodge, through pine, oak and aspen forest to the North Rim campground.',
+  notes:['2 miles one-way (NPS pocket map); about an hour.','Connects with the Bridle Path for a loop.'],ends:['Lodge ≈ 8,255 ft','Campground ≈ 8,250 ft']},
+ {id:'bri',name:'Bridle Path',color:'#c4b5fd',miles:1.7,km:2.7,drop:'Minimal',diff:'Easy',
+  th:'Lodge → North Kaibab trailhead',summary:'A hard-packed forest path that parallels the road, linking the lodge with the North Kaibab trailhead. Pets on a leash and bicycles are permitted.',
+  notes:['NPS sources give 1.6–1.9 miles one-way.'],ends:['Lodge ≈ 8,255 ft','N. Kaibab TH 8,241 ft']},
+ {id:'unc',name:'Uncle Jim Trail',color:'#fb7185',miles:2.5,km:4,drop:'Modest',diff:'Moderate',
+  th:'North Kaibab trailhead',summary:'Winds through forest from the North Kaibab trailhead to Uncle Jim Point, with views of the North Kaibab switchbacks and Roaring Springs Canyon.',
+  notes:['5.0 miles round trip (NPS); about 3 hours.'],ends:['Trailhead 8,241 ft','Uncle Jim Point 8,336 ft']},
+ {id:'wid',name:'Widforss Trail',color:'#5eead4',miles:5,km:8,drop:'≈ 400 ft rolling',diff:'Moderate',
+  th:'West of the highway, north of the lodge',summary:'A quiet forest walk along the rim above side canyons to Widforss Point, a remote viewpoint across the main canyon.',
+  notes:['5 miles one-way; plan about 6 hours round trip.'],ends:['Trailhead ≈ 8,100 ft','Widforss Point 7,900 ft']},
+ {id:'ken',name:'Ken Patrick Trail',color:'#fcd34d',miles:10,km:16,drop:'≈ 560–600 ft rolling',diff:'Moderate–long',
+  th:'North Kaibab trailhead ↔ Point Imperial',summary:'Winds through forest and along the rim from the North Kaibab trailhead to Point Imperial, the highest point on the North Rim.',
+  notes:['10 miles one-way; about 6 hours (NPS).','Can require route-finding.'],ends:['N. Kaibab TH 8,241 ft','Point Imperial 8,803 ft']},
+ {id:'sk',name:'South Kaibab Trail',color:'#f472d0',miles:7.4,km:11.9,drop:'4,860 ft to the river (6.3 mi)',diff:'Strenuous',
+  th:'7,260 ft (2,213 m)',summary:'Follows a long exposed ridge from the South Rim near Yaki Point down to the river and Phantom Ranch—wide-open views, almost no shade or water.',
+  notes:['7.4 miles to Phantom Ranch (NPS).','No water along the trail.'],
+  wps:[['South Kaibab Trailhead',0,7260],['Cedar Ridge',1.5,6320],['Phantom Ranch',7.4,2546]]},
+ {id:'bat',name:'Bright Angel Trail',color:'#60a5fa',miles:7.8,km:12.6,drop:'4,460 ft (1,360 m) to the river',diff:'Strenuous',
+  th:'6,860 ft (2,093 m)',summary:'The South Rim\'s classic corridor trail follows Garden Creek down the Bright Angel Fault, through Havasupai Gardens, then across the Tonto Platform and down to the river.',
+  notes:['Resthouses at 1.5 and 3 miles; seasonal water—check the NPS.','Distances differ slightly between NPS tables (7.8–8.0 mi to the river).'],
+  wps:[['Bright Angel Trailhead',0,6860],['1½-Mile Resthouse',1.5,5729],['Three-Mile Resthouse',3,4748],['Havasupai Gardens',4.5,3800],['River Resthouse',8,2480]]},
+];
+
+/* ====================================================================== post-terrain features */
+const S={pins:[],places:[],trails:[],labels:[],lodge:null,tip:null};
+function plateauOK(i,j,setback){const k=j*VX+i;for(let dj=-setback;dj<=setback;dj++)for(let di=-setback;di<=setback;di++){const ii=clamp(i+di,0,NX),jj=clamp(j+dj,0,NZ);if(STR[jj*VX+ii]<.975)return false;}return true;}
+function snapPlateau(x,z,setback,maxR=900){let gi=clamp(Math.round((x-X0)/CELL),0,NX),gj=clamp(Math.round((z-Z0)/CELL),0,NZ);
+  if(plateauOK(gi,gj,setback))return[x,z];
+  for(let r=1;r<=maxR/CELL;r++){let best=null,bd=1e18;for(let dj=-r;dj<=r;dj++)for(let di=-r;di<=r;di++){if(Math.max(Math.abs(di),Math.abs(dj))!==r)continue;const i=gi+di,j=gj+dj;if(i<0||j<0||i>NX||j>NZ)continue;if(plateauOK(i,j,setback)){const d=di*di+dj*dj;if(d<bd){bd=d;best=[i,j];}}}
+    if(best)return[X0+best[0]*CELL,Z0+best[1]*CELL];}
+  return[x,z];}
+function smoothPath(p,passes){for(let k=0;k<passes;k++){const q=p.map(a=>a.slice());for(let i=1;i<p.length-1;i++){q[i][0]=(p[i-1][0]+2*p[i][0]+p[i+1][0])/4;q[i][1]=(p[i-1][1]+2*p[i][1]+p[i+1][1])/4;}for(let i=0;i<p.length;i++)p[i]=q[i];}return p;}
+function resample(p,step){const out=[p[0].slice()];let acc=0;for(let i=1;i<p.length;i++){let a=p[i-1],b=p[i],L=Math.hypot(b[0]-a[0],b[1]-a[1]);let pos=step-acc;while(pos<=L){const t=pos/L;out.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]);pos+=step;}acc=L-(pos-step);if(acc>=step)acc=0;}
+  const last=p[p.length-1];if(Math.hypot(out[out.length-1][0]-last[0],out[out.length-1][1]-last[1])>step*.3)out.push(last.slice());return out;}
+function featRoute(f,u0,u1){const pts=[];const n=Math.max(8,Math.ceil((u1-u0)*f.total/120));for(let i=0;i<=n;i++){const q=featPoint(f,u0+(u1-u0)*i/n);let p=q.slice();for(let it=0;it<3;it++){const w=warp(p[0],p[1]);p=[q[0]-w[0],q[1]-w[1]];}pts.push(p);}return smoothPath(pts,2);}
+function ridgeSnap(pts,range){const out=[];for(let i=0;i<pts.length;i++){const a=pts[Math.max(0,i-1)],b=pts[Math.min(pts.length-1,i+1)];let tx=b[0]-a[0],tz=b[1]-a[1];const l=Math.hypot(tx,tz)||1;tx/=l;tz/=l;const nx=-tz,nz=tx;let best=-1e9,bp=pts[i];for(let s=-range;s<=range;s+=25){const x=pts[i][0]+nx*s,z=pts[i][1]+nz*s,h=hAtReal(x,z);if(h>best){best=h;bp=[x,z];}}out.push(bp);}return out;}
+
+function buildWorld(){
+  /* lodge */
+  let lp=snapPlateau(0,0,2,1500);S.lodge={x:lp[0],z:lp[1]};
+  /* Bright Angel Point: BFS over plateau cells south of lodge */
+  {const i0=Math.round((lp[0]-X0)/CELL),j0=Math.round((lp[1]-Z0)/CELL);const seen=new Set([j0*VX+i0]),q=[[i0,j0]];let best=[i0,j0];
+    while(q.length){const[i,j]=q.shift();if(j>best[1])best=[i,j];for(const[di,dj]of[[1,0],[-1,0],[0,1],[0,-1]]){const a=i+di,b=j+dj;if(a<0||b<0||a>NX||b>NZ)continue;const kk=b*VX+a;if(seen.has(kk))continue;if(Math.abs(X0+a*CELL-lp[0])>1600||Z0+b*CELL-lp[1]>3200||Z0+b*CELL-lp[1]<-600)continue;if(STR[kk]<.97)continue;seen.add(kk);q.push([a,b]);}}
+    S.tip={x:X0+best[0]*CELL,z:Z0+best[1]*CELL};
+    if(Math.hypot(S.tip.x-lp[0],S.tip.z-lp[1])<350){S.tip={x:lp[0]+60,z:lp[1]+500};}
+  }
+  const tipOffset=[S.tip.x-lp[0],S.tip.z-lp[1]];
+  /* trails */
+  const nk=FBY.rs,ba=FBY.ba;const uj=nearestU(ba,nk.x[nk.n-1],nk.z[nk.n-1]);
+  const R={};
+  R.nk=featRoute(nk,0,1).concat(featRoute(ba,uj,.985).slice(1));
+  R.bat=featRoute(FBY.gc,0,1);
+  const skc=[[-2.8,15.4],[-2.85,14.4],[-2.95,13.4],[-3.15,12.4],[-3.35,11.5],[-3.55,10.75]].map(p=>[p[0]*1000,p[1]*1000]);
+  R.sk=smoothPath(ridgeSnap(densify(skc,250),450),4);
+  const ph=R.nk[R.nk.length-1];R.sk.push([ph[0]-100,ph[1]-250]);R.sk.push(ph.slice());
+  const thP=R.nk[0];
+  const L0=[lp[0],lp[1]];
+  const rimTrail=(ctrl,setback)=>smoothPath(densify(ctrl.map(p=>snapPlateau(p[0]*1000,p[1]*1000,setback,900)),160),3);
+  R.bap=smoothPath(densify([[L0[0],L0[1]+20],[L0[0]+tipOffset[0]*.35,L0[1]+tipOffset[1]*.4],[S.tip.x,S.tip.z-30]],60).map(p=>snapPlateau(p[0],p[1],0,500)),3);
+  R.tra=rimTrail([[L0[0]/1000,L0[1]/1000-.05],[-.15,-.55],[-.28,-1.1],[-.32,-1.7],[-.2,-2.2],[-.12,-2.45]],1);
+  R.bri=rimTrail([[L0[0]/1000+.1,L0[1]/1000-.1],[.05,-.8],[-.1,-1.5],[-.45,-2.1],[-1.0,-2.55],[thP[0]/1000+.15,thP[1]/1000-.2]],1);
+  R.unc=rimTrail([[thP[0]/1000-.1,thP[1]/1000-.1],[-2.6,-2.45],[-3.3,-1.9],[-3.65,-1.0],[-3.6,-.2]],1);
+  R.wid=rimTrail([[-1.0,-3.0],[-2.2,-3.4],[-3.6,-3.0],[-4.6,-2.0],[-5.2,-.6],[-5.5,.8]],1);
+  R.ken=rimTrail([[-1.2,-2.7],[.5,-3.2],[2.2,-4.0],[3.6,-5.2],[4.9,-6.4],[6.1,-7.2],[7.0,-8.0]],1);
+  for(const T of TRAILS){
+    T.path=resample(R[T.id],35);
+    T.ys=T.path.map(p=>hAtReal(p[0],p[1]));
+    let d=0;T.cum=[0];for(let i=1;i<T.path.length;i++){d+=Math.hypot(T.path[i][0]-T.path[i-1][0],T.path[i][1]-T.path[i-1][1]);T.cum.push(d);}
+    T.len3=d;T.wpos=[];
+    if(T.wps){let prev=0;for(const w of T.wps){let idx=prev;for(let i=prev;i<T.path.length;i++){idx=i;if(T.ys[i]*M2FT<=w[2])break;}if(w===T.wps[0])idx=0;if(w===T.wps[T.wps.length-1])idx=T.path.length-1;prev=idx;T.wpos.push({name:w[0],mi:w[1],ft:w[2],idx});}}
+  }
+  const TB={};TRAILS.forEach(t=>TB[t.id]=t);
+  /* places */
+  const P=(id,x,z)=>{const pl=PLACES[id];pl.id=id;pl.x=x;pl.z=z;pl.y=hAtReal(x,z);S.places.push(pl);return pl;};
+  const wp=(t,name)=>{const w=TB[t].wpos.find(w=>w.name===name),p=TB[t].path[w.idx];return p;};
+  P('lodge',S.lodge.x,S.lodge.z);P('tip',S.tip.x,S.tip.z);
+  {const p=wp('nk','Phantom Ranch');P('phantom',p[0],p[1]);}
+  {const p=wp('nk','Roaring Springs');P('roaring',p[0],p[1]);}
+  {const p=wp('bat','Havasupai Gardens');P('gardens',p[0],p[1]);}
+  {const p=TB.bat.path[0];P('sr',p[0],p[1]);}{const p=TB.sk.path[0];P('yaki',p[0],p[1]);}
+  {const p=TB.ken.path[TB.ken.path.length-1];P('imperial',p[0],p[1]);}
+  {const p=TB.unc.path[TB.unc.path.length-1];P('uncle',p[0],p[1]);}
+  {const p=TB.wid.path[TB.wid.path.length-1];P('widforss',p[0],p[1]);}
+  {const f=FBY.river,p=featPoint(f,.60);P('river',p[0],p[1]);}
+  S.canyonLbls=[['The Transept','tr',.45],['Bright Angel Canyon','ba',.62],['Roaring Springs Canyon','rs',.5],['Haunted Canyon','hc',.35],['Garden Creek','gc',.4]].map(a=>{const q=featPoint(FBY[a[1]],a[2]);let p=q.slice();for(let it=0;it<3;it++){const w=warp(p[0],p[1]);p=[q[0]-w[0],q[1]-w[1]];}return{name:a[0],x:p[0],z:p[1]};});
+  /* layer pins */
+  LAYERS.forEach((L,k)=>{
+    const lo=k?BN[k-1]:-0.05,hi=k<9?BN[k]:1,mid=(lo+hi)/2,tgt=[LAYER_TARGET[k][0]*1000,LAYER_TARGET[k][1]*1000];
+    let best=null,bs=1e18;const cliff=[1,3,4,7,9,8,0].includes(k);
+    for(let rr=1500;rr<=9000&&!best;rr*=2){
+      const i0=Math.max(1,Math.floor((tgt[0]-rr-X0)/CELL)),i1=Math.min(NX-1,Math.ceil((tgt[0]+rr-X0)/CELL)),j0=Math.max(1,Math.floor((tgt[1]-rr-Z0)/CELL)),j1=Math.min(NZ-1,Math.ceil((tgt[1]+rr-Z0)/CELL));
+      for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const kk=j*VX+i,nh=STR[kk];if(Math.abs(nh-mid)>(hi-lo)*.22)continue;const x=X0+i*CELL,z=Z0+j*CELL,d=Math.hypot(x-tgt[0],z-tgt[1]);const ny=NRM[kk*3+1];
+        const sc=d+(cliff?(ny>.7?900:0):(ny<.4?400:0))+Math.abs(nh-mid)/(hi-lo)*400;if(sc<bs){bs=sc;best=[x,z,i,j];}}
+    }
+    if(!best){let b2=1e9;for(let kk=0;kk<NV;kk++){const e=Math.abs(STR[kk]-mid);if(e<b2){b2=e;best=[X0+(kk%VX)*CELL,Z0+Math.floor(kk/VX)*CELL];}}}
+    const n=nAt(best[0],best[1]);
+    S.pins.push({k,id:'L'+k,x:best[0],z:best[1],y:hAtReal(best[0],best[1]),nx:n[0],nz:n[2],color:L.color});
+  });
+}
+
+/* ====================================================================== GL */
+const canvas=$('#gl');
+const gl=canvas.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'high-performance'});
+if(!gl){$('#err').style.display='flex';$('#loader').style.display='none';throw new Error('no webgl2');}
+const mk=(type,src)=>{const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){console.error(gl.getShaderInfoLog(s),src.split('\n').map((l,i)=>(i+1)+': '+l).join('\n'));throw new Error('shader');}return s;};
+const prog=(vs,fs)=>{const p=gl.createProgram();gl.attachShader(p,mk(gl.VERTEX_SHADER,vs));gl.attachShader(p,mk(gl.FRAGMENT_SHADER,fs));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));p.u={};const n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);for(let i=0;i<n;i++){const a=gl.getActiveUniform(p,i);p.u[a.name.replace('[0]','')]=gl.getUniformLocation(p,a.name);}return p;};
+const NOISE=`
+float h21(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);float a=h21(i),b=h21(i+vec2(1,0)),c=h21(i+vec2(0,1)),d=h21(i+vec2(1,1));return mix(mix(a,b,f.x),mix(c,d,f.x),f.y);}
+float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<4;i++){v+=a*vn(p);p=p*2.03+17.1;a*=.5;}return v;}`;
+const P_TERR=prog(`#version 300 es
+precision highp float;
+in vec3 aPos;in vec3 aNor;in float aStrat;in float aKind;
+uniform mat4 uVP;uniform float uExag,uPiv;
+out vec3 vW;out vec3 vN;out float vS;out float vK;out float vRY;
+void main(){float y=uPiv+(aPos.y-uPiv)*uExag;vW=vec3(aPos.x,y,aPos.z);vN=normalize(vec3(aNor.x,aNor.y/uExag,aNor.z));vS=aStrat;vK=aKind;vRY=aPos.y;gl_Position=uVP*vec4(vW,1.);}`,
+`#version 300 es
+precision highp float;
+in vec3 vW;in vec3 vN;in float vS;in float vK;in float vRY;
+uniform vec3 uCam,uSun,uSunCol,uAmbSky,uAmbGnd,uFog;
+uniform float uFogD,uTime,uContour;
+uniform sampler2D uSh;uniform vec4 uShXf;uniform vec2 uShOff;
+uniform vec3 uCol[10];uniform float uBound[9];uniform int uSel;
+out vec4 oc;
+${NOISE}
+vec3 lin(vec3 c){return pow(c,vec3(2.2));}
+void main(){
+  vec3 N=normalize(vN);
+  vec2 q=(vW.xz-uShXf.xy)*uShXf.zw+uShOff;
+  vec2 sa=texture(uSh,q).rg;float sh=sa.r,ao=sa.g;
+  float steep=1.-smoothstep(.45,.85,N.y);
+  vec2 pc=mix(vW.xz,vec2(vW.x*.7+vW.z*.7,vRY*1.6),steep);
+  float n1=fbm(pc*.02),n2=fbm(pc*.09+7.),n3=vn(pc*.3);
+  float nh=vS+(n1-.5)*.006;
+  int idx=0;for(int i=0;i<9;i++){if(nh>uBound[i])idx=i+1;}
+  vec3 alb=lin(uCol[idx]);
+  float ph=vRY*.85+n1*9.;float fw=fwidth(ph);
+  float stripe=sin(ph)*(1.-smoothstep(.6,2.,fw));
+  alb*=1.+.06*stripe+(n2-.5)*.42+(n3-.5)*.07;
+  if(idx==5||idx==6){alb*=1.+.14*sin(vRY*.13+n1*7.)*(1.-smoothstep(.3,1.,fwidth(vRY)*.13));}
+  if(idx==0){float g=smoothstep(.55,.7,vn(vec2(vW.x*.004+vW.z*.003,vRY*.02)));alb=mix(alb,lin(vec3(.55,.35,.33)),g*.5);}
+  float fl=smoothstep(.66,.92,N.y);
+  vec3 col=alb;
+  if(idx==9){
+    float tr=smoothstep(.42,.62,vn(vW.xz*.018)*.55+fbm(vW.xz*.07)*.45);
+    vec3 fo=mix(lin(vec3(.07,.16,.07)),lin(vec3(.14,.26,.10)),tr);
+    float md=smoothstep(.66,.78,vn(vW.xz*.0011+3.));
+    fo=mix(fo,lin(vec3(.50,.52,.28)),md*.8);
+    col=mix(col,fo,fl*.95);
+  }else if(idx==2){col=mix(col,lin(vec3(.50,.47,.33)),fl*(.35+.4*n2));}
+  else if(idx==5||idx==6){col=mix(col,lin(vec3(.36,.30,.17)),fl*.45*smoothstep(.4,.7,n2));}
+  else if(idx>=7){col=mix(col,lin(vec3(.17,.24,.12)),fl*.5*smoothstep(.55,.75,vn(vW.xz*.03)));}
+  float bank=1.-smoothstep(.004,.02,nh);
+  col=mix(col,lin(vec3(.55,.48,.36)),bank*fl);
+  vec3 Np=normalize(N+(vec3(n1,0.,n2)-.5)*.2*steep);
+  float ndl=max(dot(Np,uSun),0.);
+  vec3 amb=mix(uAmbGnd,uAmbSky,Np.y*.5+.5)*ao;
+  vec3 lit;
+  if(vK>.5){
+    lit=col*(uSunCol*ndl*.55+uAmbSky*1.1)*(.7+.3*smoothstep(-.25,.4,nh));
+    float ln=1.;for(int i=0;i<9;i++){float d=abs(nh-uBound[i])/max(fwidth(nh),1e-5);ln=min(ln,smoothstep(0.,1.7,d));}
+    lit*=mix(.3,1.,ln);
+  }else{
+    lit=col*(uSunCol*ndl*sh+amb);
+    if(uContour>.5){
+      float v=vRY*3.28084/250.;float f=abs(fract(v-.5)-.5)/fwidth(v);float l=1.-min(f,1.);
+      float vm=vRY*3.28084/1000.;float fm=abs(fract(vm-.5)-.5)/fwidth(vm);float lm=1.-min(fm,1.);
+      float fade=1.-smoothstep(.25,.7,fwidth(v));
+      float a=max(l*.25,lm*.8)*fade;
+      lit=mix(lit,vec3(1.,.95,.78)*(.7+.9*sh),a*.6);
+    }
+  }
+  if(uSel>=0){
+    if(idx==uSel){lit*=1.3+.15*sin(uTime*3.);lit+=vec3(.05,.035,0.);}
+    else{float g=dot(lit,vec3(.3,.59,.11));lit=mix(lit,vec3(g),.82)*.34;}
+  }
+  vec3 V=vW-uCam;float dist=length(V);vec3 rd=V/dist;
+  float fogA=1.-exp(-pow(dist*uFogD,1.25));
+  float hz=smoothstep(2300.,900.,vRY)*.16*(1.-exp(-dist*.00010));
+  vec3 fc=uFog+uSunCol*.1*pow(max(dot(rd,uSun),0.),6.);
+  lit=mix(lit,fc,clamp(fogA+hz,0.,1.));
+  lit=1.-exp(-lit*1.15);lit=pow(lit,vec3(1./2.2));
+  oc=vec4(lit,1.);
+}`);
+const P_SKY=prog(`#version 300 es
+precision highp float;
+out vec2 vP;
+void main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));vP=p*2.-1.;gl_Position=vec4(vP,.9999,1.);}`,
+`#version 300 es
+precision highp float;
+in vec2 vP;
+uniform vec3 uRight,uUp,uFwd,uSun,uSunCol,uZen,uHor;uniform float uTan,uAsp,uTime;
+out vec4 oc;
+${NOISE}
+void main(){
+  vec3 d=normalize(uFwd+uRight*vP.x*uTan*uAsp+uUp*vP.y*uTan);
+  float h=clamp(d.y,0.,1.);
+  vec3 sky=mix(uHor,uZen,pow(h,.45));
+  if(d.y<0.)sky=mix(uHor,uHor*.6,clamp(-d.y*4.,0.,1.));
+  float sd=max(dot(d,uSun),0.);
+  sky+=uSunCol*(pow(sd,900.)*6.+pow(sd,18.)*.16+pow(sd,4.)*.05);
+  if(d.y>.02){
+    vec2 cp=d.xz/(d.y+.12)*1.3+vec2(uTime*.004,0.);
+    float c=smoothstep(.5,.78,fbm(cp*1.3+3.));
+    vec3 cc=mix(vec3(.85),uHor*1.15+uSunCol*.12,.35);
+    sky=mix(sky,cc,c*.6*smoothstep(.02,.25,d.y));
+  }
+  sky=1.-exp(-sky*1.15);sky=pow(sky,vec3(1./2.2));
+  oc=vec4(sky,1.);
+}`);
+const P_RIB=prog(`#version 300 es
+precision highp float;
+in vec3 aPos;in vec3 aPrev;in vec3 aNext;in float aSide;in float aDist;
+uniform mat4 uVP;uniform float uExag,uPiv,uLift,uWidth,uMinWorld,uPixWorld;uniform vec2 uView;
+out float vDist;out float vSide;
+vec4 pr(vec3 p){float y=uPiv+(p.y-uPiv)*uExag+uLift;return uVP*vec4(p.x,y,p.z,1.);}
+void main(){
+  vec4 c=pr(aPos),pv=pr(aPrev),nx=pr(aNext);
+  vec2 sc=c.xy/c.w,sp=pv.xy/max(pv.w,1e-3),sn=nx.xy/max(nx.w,1e-3);
+  vec2 asp=vec2(uView.x/uView.y,1.);
+  vec2 d=(sn-sp)*asp;if(length(d)<1e-7)d=vec2(1.,0.);d=normalize(d);
+  vec2 nr=vec2(-d.y,d.x);
+  float wpp=max(c.w,1.)*uPixWorld;
+  float px=max(uWidth,uMinWorld/wpp);
+  vec2 off=nr*aSide*px*2./uView.y;off.x/=asp.x;
+  gl_Position=vec4((sc+off)*c.w,c.z,c.w);
+  vDist=aDist;vSide=aSide;
+}`,
+`#version 300 es
+precision highp float;
+in float vDist;in float vSide;
+uniform vec3 uColor;uniform float uAlpha,uMode,uTime,uSelT;
+out vec4 oc;
+void main(){
+  float e=abs(vSide);
+  if(uMode<.5){
+    float edge=smoothstep(.62,.95,e);
+    vec3 c=mix(uColor,vec3(.05,.04,.04),edge);
+    if(uSelT>.5){float ph=fract(vDist/120.-uTime*.7);float ch=smoothstep(0.,.2,ph)*(1.-smoothstep(.4,.6,ph));c=mix(c,vec3(1.),ch*.6*(1.-edge));}
+    oc=vec4(c,uAlpha);
+  }else{
+    float s=.5+.5*sin(vDist*.02+uTime*.8)*sin(vSide*3.+vDist*.013);
+    vec3 c=mix(uColor,uColor*1.5+vec3(.08,.16,.1),s*.35);
+    c=mix(c,uColor*.55,smoothstep(.65,1.,e));
+    oc=vec4(c,uAlpha);
+  }
+}`);
+const P_MARK=prog(`#version 300 es
+precision highp float;
+in vec3 aPos;in vec3 aCol;in float aSize;in float aKind;in float aId;
+uniform mat4 uVP;uniform float uExag,uPiv,uDpr,uHover,uSelId;
+out vec3 vC;out float vKnd;
+void main(){
+  float lift=aKind<.5?140.:(aKind<1.5?230.:(aKind<2.5?16.:6.));
+  float y=uPiv+(aPos.y-uPiv)*uExag+lift;
+  gl_Position=uVP*vec4(aPos.x,y,aPos.z,1.);
+  float s=aSize*(1.+.35*step(abs(aId-uHover),.1))*(1.+.28*step(abs(aId-uSelId),.1));
+  gl_PointSize=s*uDpr;vC=aCol;vKnd=aKind;
+}`,
+`#version 300 es
+precision highp float;
+in vec3 vC;in float vKnd;uniform float uAlpha;
+out vec4 oc;
+void main(){
+  vec2 c=gl_PointCoord*2.-1.;float r=length(c);if(r>1.)discard;vec3 col;
+  if(vKnd<.5){float ring=smoothstep(.6,.68,r);col=mix(vC,vec3(1.),ring);col=mix(col,vec3(.04),smoothstep(.86,.95,r));}
+  else if(vKnd<1.5){float ring=smoothstep(.5,.58,r)*(1.-smoothstep(.74,.82,r));col=mix(vec3(1.,.74,.25),vec3(1.),ring);col=mix(col,vec3(.04),smoothstep(.88,.96,r));}
+  else if(vKnd<2.5){col=mix(vec3(1.),vec3(.04),smoothstep(.5,.85,r));}
+  else{float ring=smoothstep(.55,.66,r)*(1.-smoothstep(.82,.94,r));if(ring<.05)discard;col=vec3(1.,.9,.6);}
+  oc=vec4(col,uAlpha);
+}`);
+const P_LINE=prog(`#version 300 es
+precision highp float;
+in vec3 aPos;in float aT;
+uniform mat4 uVP;uniform float uExag,uPiv,uLift;
+void main(){float y=uPiv+(aPos.y-uPiv)*uExag+aT*uLift;gl_Position=uVP*vec4(aPos.x,y,aPos.z,1.);}`,
+`#version 300 es
+precision highp float;uniform float uAlpha;out vec4 oc;void main(){oc=vec4(1.,1.,1.,uAlpha);}`);
+
+/* buffers */
+let terr={},rib={},mark={},lines={};
+function buildTerrainGL(){
+  const sk=[];const strat=(y,x,z)=>(y-riverY(x))/(plateauY(x,z)-riverY(x));
+  const skV=[],skI=[];let base=NV;
+  const addSide=(pts,nx,nz)=>{const b=base+skV.length/8;for(let i=0;i<pts.length;i++){const[x,z,k]=pts[i];const y=HT[k];skV.push(x,y,z,nx,0,nz,STR[k],1);skV.push(x,BASE,z,nx,0,nz,strat(BASE,x,z),1);}
+    for(let i=0;i<pts.length-1;i++){const a=b+i*2;skI.push(a,a+1,a+2,a+1,a+3,a+2);}};
+  const N=[],S_=[],W=[],E=[];
+  for(let i=0;i<=NX;i++){N.push([X0+i*CELL,Z0,i]);S_.push([X0+i*CELL,Z1,NZ*VX+i]);}
+  for(let j=0;j<=NZ;j++){W.push([X0,Z0+j*CELL,j*VX]);E.push([X1,Z0+j*CELL,j*VX+NX]);}
+  addSide(N,0,-1);addSide(S_,0,1);addSide(W,-1,0);addSide(E,1,0);
+  const verts=new Float32Array(NV*8+skV.length);
+  for(let k=0;k<NV;k++){const i=k%VX,j=(k/VX)|0,o=k*8;verts[o]=X0+i*CELL;verts[o+1]=HT[k];verts[o+2]=Z0+j*CELL;verts[o+3]=NRM[k*3];verts[o+4]=NRM[k*3+1];verts[o+5]=NRM[k*3+2];verts[o+6]=STR[k];verts[o+7]=0;}
+  verts.set(skV,NV*8);
+  const idx=new Uint32Array(NX*NZ*6+skI.length);let p=0;
+  for(let j=0;j<NZ;j++)for(let i=0;i<NX;i++){const a=j*VX+i,b=a+1,c=a+VX,d=c+1;idx[p++]=a;idx[p++]=c;idx[p++]=b;idx[p++]=b;idx[p++]=c;idx[p++]=d;}
+  idx.set(skI,p);
+  terr.vao=gl.createVertexArray();gl.bindVertexArray(terr.vao);
+  const vb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,verts,gl.STATIC_DRAW);
+  const ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,idx,gl.STATIC_DRAW);
+  const at=(n,sz,off)=>{const l=gl.getAttribLocation(P_TERR,n);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,sz,gl.FLOAT,false,32,off*4);};
+  at('aPos',3,0);at('aNor',3,3);at('aStrat',1,6);at('aKind',1,7);
+  terr.count=idx.length;
+}
+function buildRibbon(path,ys,out,startDist=0){ // returns [first,count]
+  const first=out.length/11;let d=startDist;
+  for(let i=0;i<path.length;i++){
+    const P=[path[i][0],ys[i],path[i][1]],A=path[Math.max(0,i-1)],B=path[Math.min(path.length-1,i+1)];
+    const Pa=[A[0],ys[Math.max(0,i-1)],A[1]],Pb=[B[0],ys[Math.min(path.length-1,i+1)],B[1]];
+    if(i)d+=Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]);
+    for(const s of[-1,1])out.push(P[0],P[1],P[2],Pa[0],Pa[1],Pa[2],Pb[0],Pb[1],Pb[2],s,d);
+  }
+  return[first,path.length*2];
+}
+function buildOverlayGL(){
+  const data=[];rib.ranges={};
+  for(const T of TRAILS){rib.ranges[T.id]=buildRibbon(T.path,T.ys,data);}
+  // river + creek
+  const rv=FBY.river;const rp=[];for(let i=0;i<rv.n;i++)rp.push([rv.x[i],rv.z[i]]);
+  const rpath=resample(rp.filter(p=>p[0]>X0-500&&p[0]<X1+500),60);
+  rib.ranges.river=buildRibbon(rpath,rpath.map(p=>riverY(p[0])+3),data);
+  const ba=FBY.ba;const uj=nearestU(ba,FBY.rs.x[FBY.rs.n-1],FBY.rs.z[FBY.rs.n-1]);
+  const cp=resample(featRoute(ba,uj,.99),40);rib.ranges.creek=buildRibbon(cp,cp.map(p=>hAtReal(p[0],p[1])),data);
+  rib.vao=gl.createVertexArray();gl.bindVertexArray(rib.vao);
+  const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);
+  const at=(n,sz,off)=>{const l=gl.getAttribLocation(P_RIB,n);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,sz,gl.FLOAT,false,44,off*4);};
+  at('aPos',3,0);at('aPrev',3,3);at('aNext',3,6);at('aSide',1,9);at('aDist',1,10);
+  // markers: pins, lodge, waypoints
+  const md=[];mark.items=[];
+  const add=(x,z,y,col,size,kind,id,meta)=>{md.push(x,y,z,col[0],col[1],col[2],size,kind,id);mark.items.push(Object.assign({x,z,y,kind,id,size},meta));};
+  S.pins.forEach(p=>add(p.x,p.z,p.y,p.color,21,0,p.k+1,{pin:p.k}));
+  const lg=S.places.find(p=>p.id==='lodge');add(lg.x,lg.z,lg.y,[1,.75,.25],26,1,20,{place:'lodge'});
+  mark.wpStart=md.length/9;
+  for(const T of TRAILS)if(T.wpos)for(const w of T.wpos){const p=T.path[w.idx];md.push(p[0],T.ys[w.idx],p[1],1,1,1,9,2,0);w.markIdx=1;}
+  mark.n=md.length/9;mark.pinCount=S.pins.length+1;
+  mark.vao=gl.createVertexArray();gl.bindVertexArray(mark.vao);
+  const mb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,mb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(md),gl.STATIC_DRAW);
+  const am=(n,sz,off)=>{const l=gl.getAttribLocation(P_MARK,n);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,sz,gl.FLOAT,false,36,off*4);};
+  am('aPos',3,0);am('aCol',3,3);am('aSize',1,6);am('aKind',1,7);am('aId',1,8);
+  // reticle (dynamic)
+  mark.rvao=gl.createVertexArray();gl.bindVertexArray(mark.rvao);
+  mark.rbuf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,mark.rbuf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(9),gl.DYNAMIC_DRAW);
+  am('aPos',3,0);am('aCol',3,3);am('aSize',1,6);am('aKind',1,7);am('aId',1,8);
+  // stems
+  const ld=[];for(const it of mark.items)if(it.kind<2){ld.push(it.x,it.y,it.z,0,it.x,it.y,it.z,1);}
+  lines.n=ld.length/4;lines.vao=gl.createVertexArray();gl.bindVertexArray(lines.vao);
+  const lb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,lb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(ld),gl.STATIC_DRAW);
+  const al=(n,sz,off)=>{const l=gl.getAttribLocation(P_LINE,n);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,sz,gl.FLOAT,false,16,off*4);};
+  al('aPos',3,0);al('aT',1,3);
+  gl.bindVertexArray(null);
+}
+
+/* shadow + AO texture (half-res) */
+const SWX=NX/2+1,SWZ=NZ/2+1;
+let shTex,aoArr=new Uint8Array(SWX*SWZ),shArr=new Uint8Array(SWX*SWZ),shData=new Uint8Array(SWX*SWZ*2);
+function computeAO(ex){
+  const hs=(x,z)=>PIV+(hAtReal(x,z)-PIV)*ex;
+  const dirs=[];for(let a=0;a<8;a++)dirs.push([Math.cos(a*Math.PI/4),Math.sin(a*Math.PI/4)]);
+  const ds=[90,200,380,650,1000,1600,2500,3800];
+  for(let j=0;j<SWZ;j++)for(let i=0;i<SWX;i++){
+    const x=X0+i*CELL*2,z=Z0+j*CELL*2,h0=hs(x,z)+4;let occ=0;
+    for(const d of dirs){let m=0;for(const t of ds){const hh=hs(x+d[0]*t,z+d[1]*t);const a=(hh-h0)/t;if(a>m)m=a;}occ+=Math.sin(Math.atan(m));}
+    aoArr[j*SWX+i]=Math.round(clamp(Math.pow(1-occ/8,1.4),0,1)*255);}
+}
+function computeShadow(sun,ex){
+  const hor=Math.hypot(sun[0],sun[2])||1e-6,dx=sun[0]/hor,dz=sun[2]/hor,tanE=sun[1]/hor;
+  const hs=new Float32Array(NV);for(let k=0;k<NV;k++)hs[k]=PIV+(HT[k]-PIV)*ex;
+  const ts=[];{let t=CELL;while(t<22000){ts.push(t);t+=Math.max(CELL,t*.045);}}
+  for(let j=0;j<SWZ;j++)for(let i=0;i<SWX;i++){
+    const x=X0+i*CELL*2,z=Z0+j*CELL*2,y0=hs[Math.min(NZ,j*2)*VX+Math.min(NX,i*2)]+6;let vis=1;
+    for(let s=0;s<ts.length;s++){const t=ts[s],px=x+dx*t,pz=z+dz*t;if(px<X0||px>X1||pz<Z0||pz>Z1)break;
+      let gx=(px-X0)/CELL,gz=(pz-Z0)/CELL;gx=gx>NX-1e-3?NX-1e-3:gx;gz=gz>NZ-1e-3?NZ-1e-3:gz;const ii=gx|0,jj=gz|0,fx=gx-ii,fz=gz-jj,k=jj*VX+ii;
+      const h=hs[k]*(1-fx)*(1-fz)+hs[k+1]*fx*(1-fz)+hs[k+VX]*(1-fx)*fz+hs[k+VX+1]*fx*fz;
+      const diff=y0+tanE*t-h;if(diff<0){vis=0;break;}const v=diff/(.05*t+30);if(v<vis)vis=v;}
+    shArr[j*SWX+i]=Math.round(vis*vis*(3-2*vis)*255);}
+}
+function uploadShadow(){
+  for(let k=0;k<SWX*SWZ;k++){shData[k*2]=shArr[k];shData[k*2+1]=aoArr[k];}
+  gl.bindTexture(gl.TEXTURE_2D,shTex);gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RG8,SWX,SWZ,0,gl.RG,gl.UNSIGNED_BYTE,shData);
+}
+
+/* ====================================================================== lighting */
+let tod=16;
+function sunAt(t){const e=(35*Math.sin(Math.PI*(t-6.5)/11)+1.5)*Math.PI/180,a=(95+170*(t-6.5)/11)*Math.PI/180;return[Math.sin(a)*Math.cos(e),Math.sin(e),-Math.cos(a)*Math.cos(e),e];}
+const mix3=(a,b,t)=>[lerp(a[0],b[0],t),lerp(a[1],b[1],t),lerp(a[2],b[2],t)],mul3=(a,s)=>[a[0]*s,a[1]*s,a[2]*s];
+let L={};
+function updateLight(){
+  const s=sunAt(tod),sn=Math.sin(s[3]),warm=1-smooth(.03,.38,sn);
+  L.sun=[s[0],s[1],s[2]];
+  L.sunCol=mul3(mix3([1,.96,.88],[1,.55,.25],warm),lerp(2.15,1.7,warm));
+  L.zen=mix3([.22,.45,.80],[.10,.17,.42],warm);
+  L.hor=mix3([.72,.83,.93],[1,.62,.40],warm*.95);
+  L.ambSky=mix3(mul3(L.zen,.62),mul3(L.hor,.3),.35);L.ambGnd=mul3([.42,.28,.2],lerp(.9,.55,warm));
+  L.fog=mix3(L.hor,[.62,.66,.78],.25*(1-warm));
+}
+let shTimer=0;
+function scheduleShadow(){clearTimeout(shTimer);shTimer=setTimeout(()=>{computeShadow(L.sun,exag);uploadShadow();},160);}
+
+/* ====================================================================== camera */
+const m4={
+ persp(f,a,n,fa){const t=1/Math.tan(f/2),o=new Float32Array(16);o[0]=t/a;o[5]=t;o[10]=(fa+n)/(n-fa);o[11]=-1;o[14]=2*fa*n/(n-fa);return o;},
+ look(e,c){let zx=e[0]-c[0],zy=e[1]-c[1],zz=e[2]-c[2];let l=Math.hypot(zx,zy,zz)||1;zx/=l;zy/=l;zz/=l;let xx=zz,xz=-zx;l=Math.hypot(xx,xz)||1;xx/=l;xz/=l;
+  const yx=zy*xz,yy=zz*xx-zx*xz,yz=-zy*xx,o=new Float32Array(16);
+  o[0]=xx;o[1]=yx;o[2]=zx;o[4]=0;o[5]=yy;o[6]=zy;o[8]=xz;o[9]=yz;o[10]=zz;
+  o[12]=-(xx*e[0]+xz*e[2]);o[13]=-(yx*e[0]+yy*e[1]+yz*e[2]);o[14]=-(zx*e[0]+zy*e[1]+zz*e[2]);o[15]=1;return o;},
+ mul(a,b){const o=new Float32Array(16);for(let i=0;i<4;i++)for(let j=0;j<4;j++){let s=0;for(let k=0;k<4;k++)s+=a[k*4+j]*b[i*4+k];o[i*4+j]=s;}return o;}
+};
+const FOV=.92;
+const cam={mode:'orbit',tx:0,ty:0,tz:0,dist:5600,yaw:-.5,pitch:.3,ex:0,ey:0,ez:0,speed:700};
+const camDir=()=>{const cp=Math.cos(cam.pitch);return[-Math.sin(cam.yaw)*cp,-Math.sin(cam.pitch),-Math.cos(cam.yaw)*cp];};
+const free=()=>cam.mode!=='orbit';
+function eyePos(){if(free())return[cam.ex,cam.ey,cam.ez];const d=camDir();return[cam.tx-d[0]*cam.dist,cam.ty-d[1]*cam.dist,cam.tz-d[2]*cam.dist];}
+let VP=new Float32Array(16),basis={r:[1,0,0],u:[0,1,0],f:[0,0,-1]},W=1,Hh=1,dpr=1;
+function updateMatrices(){
+  const e=eyePos(),d=camDir();
+  const V=m4.look(e,[e[0]+d[0],e[1]+d[1],e[2]+d[2]]),P=m4.persp(FOV,W/Hh,12,160000);VP=m4.mul(P,V);
+  // basis
+  const f=d;let rx=-f[2],rz=f[0];const l=Math.hypot(rx,rz)||1;rx/=l;rz/=l;
+  const r=[rx,0,rz],u=[r[1]*f[2]-r[2]*f[1],r[2]*f[0]-r[0]*f[2],r[0]*f[1]-r[1]*f[0]];
+  basis={r:[r[0],r[1],r[2]],u,f};
+  // cross(r,f) gives -up for our handedness check below: ensure u.y>0
+  if(u[1]<0){basis.u=[-u[0],-u[1],-u[2]];}
+}
+function project(x,y,z){const m=VP,cx=m[0]*x+m[4]*y+m[8]*z+m[12],cy=m[1]*x+m[5]*y+m[9]*z+m[13],cw=m[3]*x+m[7]*y+m[11]*z+m[15];return{x:(cx/cw*.5+.5)*W,y:(1-(cy/cw*.5+.5))*Hh,w:cw};}
+function rayDir(mx,my){const nx=(mx/W)*2-1,ny=1-(my/Hh)*2,t=Math.tan(FOV/2),a=W/Hh,f=basis.f,r=basis.r,u=basis.u;const d=[f[0]+r[0]*nx*t*a+u[0]*ny*t,f[1]+r[1]*nx*t*a+u[1]*ny*t,f[2]+r[2]*nx*t*a+u[2]*ny*t];const l=Math.hypot(d[0],d[1],d[2]);return[d[0]/l,d[1]/l,d[2]/l];}
+function pick(mx,my){
+  const e=eyePos(),d=rayDir(mx,my);const below=t=>{const x=e[0]+d[0]*t,z=e[2]+d[2]*t;if(x<X0||x>X1||z<Z0||z>Z1)return false;return e[1]+d[1]*t<hT(x,z);};
+  let prev=0,t=15;const maxY=PIV+(2800-PIV)*exag;
+  while(t<170000){if(below(t)){let a=prev,b=t;for(let k=0;k<16;k++){const m=(a+b)/2;if(below(m))b=m;else a=m;}const tt=(a+b)/2,x=e[0]+d[0]*tt,z=e[2]+d[2]*tt;return{x,z,y:hAtReal(x,z),nh:sAt(x,z),t:tt};}
+    if(d[1]>0&&e[1]+d[1]*t>maxY)break;prev=t;t+=Math.max(25,t*.0035);}
+  return null;}
+
+/* ====================================================================== state & anim */
+let anim=null,tour=null,sel={layer:-1,trail:null,place:null},showT=true,showPins=true,showLabels=true,contours=false,hoverPin=0,hover=null,idle=true,mouse={x:-1,y:-1,in:false},dirty=true;
+const angDiff=(a,b)=>{let d=b-a;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;return d;};
+const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+function toOrbit(){ if(!free())return; const e=eyePos(),d=camDir();const h=pick(W/2,Hh/2);const dist=h?clamp(h.t,300,40000):4000;cam.mode='orbit';cam.tx=e[0]+d[0]*dist;cam.ty=e[1]+d[1]*dist;cam.tz=e[2]+d[2]*dist;cam.dist=dist;}
+function flyTo(o,dur=1.7){toOrbit();stopTour(true);setModeUI('orbit');anim={t:0,dur,from:{tx:cam.tx,ty:cam.ty,tz:cam.tz,dist:cam.dist,yaw:cam.yaw,pitch:cam.pitch},to:o};idle=false;}
+function homeView(){const L0=S.lodge,y=hT(L0.x,L0.z);return{tx:L0.x+200,ty:y-420,tz:L0.z+1700,dist:6600,yaw:-.62,pitch:.34};}
+function focusPoint(x,z,dist,yawFrom,pitch,dy=0){return{tx:x,ty:hT(x,z)+dy,tz:z,dist,yaw:yawFrom,pitch};}
+function setModeUI(m){$$('#modes button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));}
+function setMode(m){
+  if(m==='orbit'){stopTour(true);toOrbit();cam.mode='orbit';}
+  else if(m==='fly'){stopTour(true);if(!free()){const e=eyePos();cam.ex=e[0];cam.ey=e[1];cam.ez=e[2];}cam.mode='fly';}
+  else if(m==='tour'){startTour('r2r');}
+  setModeUI(cam.mode==='orbit'?'orbit':cam.mode==='fly'?'fly':'tour');idle=false;dirty=true;
+}
+/* tour */
+function tourPathFor(id){
+  if(id==='r2r'){const nk=TRAILS.find(t=>t.id==='nk'),sk=TRAILS.find(t=>t.id==='sk');return{name:'Rim-to-rim: North Kaibab → South Kaibab',pts:nk.path.concat(sk.path.slice().reverse()),spd:520};}
+  const T=TRAILS.find(t=>t.id===id);return{name:T.name,pts:T.path,spd:id==='nk'||id==='sk'||id==='bat'?420:260,T};}
+function startTour(id){
+  const tp=tourPathFor(id);let cum=[0];for(let i=1;i<tp.pts.length;i++)cum.push(cum[i-1]+Math.hypot(tp.pts[i][0]-tp.pts[i-1][0],tp.pts[i][1]-tp.pts[i-1][1]));
+  tour={tp,cum,total:cum[cum.length-1],s:0,spd:tp.spd,eye:null,look:null};cam.mode='tour';anim=null;
+  $('#tname').textContent=tp.name;$('#tourbar').classList.add('show');
+}
+function stopTour(silent){if(!tour)return;tour=null;$('#tourbar').classList.remove('show');if(cam.mode==='tour'){cam.mode='fly';if(!silent)setModeUI('fly');}}
+function ptAt(tr,s){s=clamp(s,0,tr.total);let lo=0,hi=tr.cum.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(tr.cum[m]<=s)lo=m;else hi=m;}const t=(s-tr.cum[lo])/((tr.cum[hi]-tr.cum[lo])||1),a=tr.tp.pts[lo],b=tr.tp.pts[hi];return[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];}
+function updateTour(dt){
+  const tr=tour;tr.s+=tr.spd*dt;
+  const pe=ptAt(tr,tr.s-520),pl=ptAt(tr,tr.s+420),pc=ptAt(tr,tr.s);
+  const ey=Math.max(hT(pe[0],pe[1])+230,hT(pc[0],pc[1])+150),ly=hT(pl[0],pl[1])+30;
+  const te=[pe[0],ey,pe[1]],tl=[pl[0],ly,pl[1]];
+  if(!tr.eye){tr.eye=te;tr.look=tl;}else{const k=1-Math.pow(.02,dt);for(let i=0;i<3;i++){tr.eye[i]+=(te[i]-tr.eye[i])*k;tr.look[i]+=(tl[i]-tr.look[i])*k;}}
+  const ee=tr.eye;const eh=hT(ee[0],ee[2])+60;if(ee[1]<eh)ee[1]=eh;
+  cam.ex=ee[0];cam.ey=ee[1];cam.ez=ee[2];
+  const dx=tr.look[0]-ee[0],dy=tr.look[1]-ee[1],dz=tr.look[2]-ee[2];const h=Math.hypot(dx,dz);
+  const ty=Math.atan2(-dx,-dz);cam.yaw+=angDiff(cam.yaw,ty)*Math.min(1,dt*3);cam.pitch+=((-Math.atan2(dy,h))-cam.pitch)*Math.min(1,dt*3);
+  $('#tprog').textContent=Math.round(tr.s/tr.total*100)+'% · '+fmtFt(hAtReal(pc[0],pc[1]))+' ft';
+  if(tr.s>=tr.total){const end=pc;stopTour(true);cam.mode='orbit';const y=hT(end[0],end[1]);cam.tx=end[0];cam.ty=y;cam.tz=end[1];cam.dist=2600;cam.pitch=.4;setModeUI('orbit');}
+}
+function stepCam(dt){
+  if(anim){anim.t+=dt/anim.dur;const k=ease(clamp(anim.t,0,1)),f=anim.from,t=anim.to;
+    cam.tx=lerp(f.tx,t.tx,k);cam.ty=lerp(f.ty,t.ty,k);cam.tz=lerp(f.tz,t.tz,k);cam.dist=Math.exp(lerp(Math.log(f.dist),Math.log(t.dist),k));cam.yaw=f.yaw+angDiff(f.yaw,t.yaw)*k;cam.pitch=lerp(f.pitch,t.pitch,k);if(anim.t>=1)anim=null;dirty=true;}
+  if(cam.mode==='tour'&&tour){updateTour(dt);dirty=true;}
+  else if(cam.mode==='fly'){
+    const sp=cam.speed*(keys.shift?4:1)*dt,d=camDir();let mx=0,my=0,mz=0;
+    const fw=(keys.w?1:0)-(keys.s?1:0),st=(keys.d?1:0)-(keys.a?1:0),up=(keys.e||keys[' ']?1:0)-(keys.q||keys.c?1:0);
+    const r=[-d[2],0,d[0]],rl=Math.hypot(r[0],r[2])||1;
+    mx=d[0]*fw+r[0]/rl*st;my=d[1]*fw+up*.8;mz=d[2]*fw+r[2]/rl*st;
+    if(fw||st||up){cam.ex+=mx*sp;cam.ey+=my*sp;cam.ez+=mz*sp;dirty=true;idle=false;}
+    if(keys.arrowleft||keys.arrowright){cam.yaw+=((keys.arrowleft?1:0)-(keys.arrowright?1:0))*dt*1.2;dirty=true;}
+    if(keys.arrowup||keys.arrowdown){cam.pitch-=((keys.arrowup?1:0)-(keys.arrowdown?1:0))*dt*1.0;dirty=true;}
+    const g=hT(clamp(cam.ex,X0,X1),clamp(cam.ez,Z0,Z1))+30;if(cam.ey<g)cam.ey=g;cam.ey=Math.min(cam.ey,PIV+(14000-PIV)*exag);
+    cam.ex=clamp(cam.ex,X0-8000,X1+8000);cam.ez=clamp(cam.ez,Z0-8000,Z1+8000);
+  }else if(!anim){
+    if(idle){cam.yaw-=dt*.035;dirty=true;}
+    const pan=(keys.w?1:0)-(keys.s?1:0),pan2=(keys.d?1:0)-(keys.a?1:0);
+    if(pan||pan2){const d=camDir(),h=Math.hypot(d[0],d[2])||1,sp=cam.dist*.7*dt*(keys.shift?3:1);cam.tx+=(d[0]/h*pan+(-d[2]/h)*pan2)*sp;cam.tz+=(d[2]/h*pan+(d[0]/h)*pan2)*sp;dirty=true;idle=false;}
+  }
+  if(cam.mode==='orbit'){
+    cam.pitch=clamp(cam.pitch,-.12,1.5);cam.dist=clamp(cam.dist,120,70000);
+    cam.tx=clamp(cam.tx,X0,X1);cam.tz=clamp(cam.tz,Z0,Z1);
+    const e=eyePos(),g=hT(clamp(e[0],X0,X1),clamp(e[2],Z0,Z1))+40;
+    if(e[1]<g){const d=camDir();let n=0;while(n++<40){cam.pitch=Math.min(1.5,cam.pitch+.02);const q=eyePos();if(q[1]>=hT(clamp(q[0],X0,X1),clamp(q[2],Z0,Z1))+40)break;}}
+  }else cam.pitch=clamp(cam.pitch,-1.5,1.5);
+}
+
+/* ====================================================================== input */
+const keys={};
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;const k=e.key.toLowerCase();keys[k]=true;if(e.shiftKey)keys.shift=true;
+  if(k==='f')setMode('fly');else if(k==='o')setMode('orbit');else if(k==='t'){tour?stopTour():setMode('tour');}else if(k==='r')resetView();else if(k==='escape'){closeCard();stopTour();}
+  if(['w','a','s','d','q','e','c',' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k)){idle=false;if(k===' '||k.startsWith('arrow'))e.preventDefault();if(tour&&'wasdqec'.includes(k)&&k.length===1){stopTour();setMode('fly');}}});
+addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;if(!e.shiftKey)keys.shift=false;});
+addEventListener('blur',()=>{for(const k in keys)keys[k]=false;});
+const ptrs=new Map();let pinch0=0;
+canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,b:e.button,mv:0});idle=false;anim=null;canvas.classList.add('drag');canvas.focus();
+  if(ptrs.size===2){const a=[...ptrs.values()];pinch0=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);}
+  if(tour){stopTour();cam.mode='fly';setModeUI('fly');}});
+canvas.addEventListener('pointermove',e=>{mouse.x=e.clientX;mouse.y=e.clientY;mouse.in=true;dirty=true;
+  const p=ptrs.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;p.mv+=Math.abs(dx)+Math.abs(dy);p.x=e.clientX;p.y=e.clientY;
+  if(ptrs.size===2){const a=[...ptrs.values()],d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);if(pinch0>0){const k=pinch0/d;if(!free())cam.dist*=k;else{const dd=camDir(),s=(d-pinch0)*6;cam.ex+=dd[0]*s;cam.ey+=dd[1]*s;cam.ez+=dd[2]*s;}}pinch0=d;return;}
+  const pan=p.b===2||p.b===1||e.shiftKey||e.ctrlKey;
+  if(pan&&!free()){const d=camDir(),h=Math.hypot(d[0],d[2])||1,k=cam.dist*.0016,fx=d[0]/h,fz=d[2]/h,rx=-fz,rz=fx;cam.tx+=(-rx*dx+fx*dy)*k;cam.tz+=(-rz*dx+fz*dy)*k;}
+  else if(free()){cam.yaw-=dx*.004;cam.pitch+=dy*.004;}
+  else{cam.yaw-=dx*.0055;cam.pitch+=dy*.0055;}});
+canvas.addEventListener('pointerup',e=>{const p=ptrs.get(e.pointerId);ptrs.delete(e.pointerId);canvas.classList.remove('drag');if(p&&p.mv<6&&p.b===0)handleClick(e.clientX,e.clientY);pinch0=0;});
+canvas.addEventListener('pointercancel',e=>{ptrs.delete(e.pointerId);canvas.classList.remove('drag');});
+canvas.addEventListener('pointerleave',()=>{mouse.in=false;$('#tip').style.transform='translate(-9999px,-9999px)';});
+canvas.addEventListener('contextmenu',e=>e.preventDefault());
+canvas.addEventListener('wheel',e=>{e.preventDefault();idle=false;anim=null;const k=Math.exp(clamp(e.deltaY,-300,300)*.0012);if(cam.mode==='orbit'){cam.dist*=k;}else if(cam.mode==='fly'){cam.speed=clamp(cam.speed/k,80,6000);flashHud('Fly speed '+Math.round(cam.speed)+' m/s');}else if(tour){tour.spd=clamp(tour.spd/k,100,1600);}dirty=true;},{passive:false});
+function flashHud(t){const h=$('#hv');h.dataset.flash=t;h.textContent=t;clearTimeout(flashHud.t);flashHud.t=setTimeout(()=>{delete h.dataset.flash;},1200);}
+function pinAt(mx,my){let best=null,bd=17;for(const it of mark.items){if(it.kind>1)continue;const lift=it.kind===0?140:230;const p=project(it.x,PIV+(it.y-PIV)*exag+lift,it.z);if(p.w<=0)continue;const d=Math.hypot(p.x-mx,p.y-my);if(d<bd){bd=d;best=it;}}return best;}
+function trailAt(mx,my){let best=null,bd=10;for(const T of TRAILS){if(!showT)break;for(let i=0;i<T.path.length;i+=3){const p=project(T.path[i][0],PIV+(T.ys[i]-PIV)*exag+8,T.path[i][1]);if(p.w<=0)continue;const d=Math.hypot(p.x-mx,p.y-my);if(d<bd){bd=d;best=T;}}}return best;}
+function handleClick(mx,my){
+  const pn=showPins?pinAt(mx,my):null;
+  if(pn){if(pn.place){openPlace(pn.place,true);}else openLayer(pn.pin,true);return;}
+  const tr=trailAt(mx,my);if(tr){openTrail(tr.id,false);return;}
+  const h=pick(mx,my);if(h){const k=layerOf(h.nh);setReticle(h);openLayer(k,false);}
+}
+function setReticle(h){const a=new Float32Array([h.x,h.y,h.z,1,.9,.6,34,3,0]);gl.bindBuffer(gl.ARRAY_BUFFER,mark.rbuf);gl.bufferData(gl.ARRAY_BUFFER,a,gl.DYNAMIC_DRAW);mark.reticle=true;}
+
+/* ====================================================================== UI: layers / trails / cards */
+const css=c=>`rgb(${c.map(v=>Math.round(v*255)).join(',')})`;
+function thickTotal(k){const lo=k?LB[k-1]:riverY(0),hi=k<9?LB[k]:2512;return hi-lo;}
+function buildLegend(){
+  const col=$('#col'),list=$('#layers');
+  for(let k=9;k>=0;k--){const L=LAYERS[k],i=document.createElement('i');i.style.background=css(L.color);i.style.flex=(k===0?260:thickTotal(k))+' 0 0';i.dataset.k=k;i.title=L.short;col.insertBefore(i,$('#ptr'));
+    const b=document.createElement('button');b.className='lrow';b.dataset.k=k;b.innerHTML=`<span class="sw" style="background:${css(L.color)}"></span><span class="t"><b>${L.short}</b><span>${L.ageShort} · ${L.expr}</span></span>`;list.appendChild(b);}
+  list.addEventListener('click',e=>{const b=e.target.closest('.lrow');if(b)openLayer(+b.dataset.k,true);});
+  list.addEventListener('mouseover',e=>{const b=e.target.closest('.lrow');setHotLayer(b?+b.dataset.k:-1);});
+  list.addEventListener('mouseleave',()=>setHotLayer(-1));
+  col.addEventListener('click',e=>{const i=e.target.closest('i');if(i)openLayer(+i.dataset.k,true);});
+}
+let hotLayer=-1;function setHotLayer(k){hotLayer=k;$$('.lrow').forEach(r=>r.classList.toggle('hot',+r.dataset.k===k));}
+function buildTrailList(){
+  const el=$('#trails');el.innerHTML='';
+  for(const T of TRAILS){const b=document.createElement('button');b.className='trow';b.dataset.id=T.id;b.innerHTML=`<span class="dot" style="background:${T.color}"></span><span class="t"><b>${T.name}</b><span>${T.miles} mi one-way · ${T.diff}</span></span>`;b.onclick=()=>openTrail(T.id,true);el.appendChild(b);}
+}
+function profileSVG(T){
+  if(!T.wps)return'';const pts=T.wps.concat(T.extra||[]);const mi=pts.map(p=>p[1]),ft=pts.map(p=>p[2]);const x0=0,x1=Math.max(...mi),y0=Math.min(...ft)-300,y1=Math.max(...ft)+300;
+  const w=320,h=120,px=34,py=8,pw=w-px-8,ph=h-py-22;const X=m=>px+(m-x0)/(x1-x0)*pw,Y=f=>py+(1-(f-y0)/(y1-y0))*ph;
+  let area=`M${X(mi[0])},${Y(y0)} `+pts.map(p=>`L${X(p[1])},${Y(p[2])}`).join(' ')+` L${X(mi[mi.length-1])},${Y(y0)}Z`;
+  const line=pts.map((p,i)=>(i?'L':'M')+X(p[1])+','+Y(p[2])).join(' ');
+  let grid='';for(let f=Math.ceil(y0/2000)*2000;f<y1;f+=2000)grid+=`<line x1="${px}" x2="${w-8}" y1="${Y(f)}" y2="${Y(f)}" stroke="rgba(255,255,255,.1)"/><text x="${px-4}" y="${Y(f)+3}" fill="#a8a498" font-size="9" text-anchor="end">${(f/1000)|0}k</text>`;
+  const dots=pts.map(p=>`<circle cx="${X(p[1])}" cy="${Y(p[2])}" r="3" fill="#fff" stroke="${T.color}" stroke-width="1.5"><title>${p[0]} · ${p[2].toLocaleString()} ft · ${p[1]} mi</title></circle>`).join('');
+  const xl=`<text x="${px}" y="${h-6}" fill="#a8a498" font-size="9">0 mi</text><text x="${w-8}" y="${h-6}" fill="#a8a498" font-size="9" text-anchor="end">${x1} mi</text><text x="${(px+w)/2}" y="${h-6}" fill="#a8a498" font-size="9" text-anchor="middle">distance from trailhead · elevation (ft)</text>`;
+  return`<svg class="prof" viewBox="0 0 ${w} ${h}"><path d="${area}" fill="${T.color}" opacity=".18"/>${grid}<path d="${line}" fill="none" stroke="${T.color}" stroke-width="2.2" stroke-linejoin="round"/>${dots}${xl}</svg>`;
+}
+const card=$('#card');
+function showCard(html,color){card.innerHTML=`<div class="band" style="background:${color}"></div><button class="x" aria-label="Close">✕</button><div class="body">${html}</div>`;card.classList.add('show');document.body.classList.remove('nocard');card.querySelector('.x').onclick=closeCard;card.querySelector('.body').scrollTop=0;}
+function closeCard(){card.classList.remove('show');document.body.classList.add('nocard');sel={layer:-1,trail:null,place:null};mark.reticle=false;syncSel();}
+function syncSel(){$$('.lrow').forEach(r=>r.classList.toggle('on',+r.dataset.k===sel.layer));$$('.trow').forEach(r=>r.classList.toggle('on',r.dataset.id===sel.trail));dirty=true;}
+let isolate=true;
+function openLayer(k,fly){
+  const L=LAYERS[k],pin=S.pins[k];sel={layer:k,trail:null,place:null};
+  const lo=k?LB[k-1]:null,hi=k<9?LB[k]:2512,band=k===0?`below ${fmtFt(LB[0])} ft down to the river (≈ 2,400 ft)`:`${fmtFt(lo)}–${fmtFt(hi)} ft (${fmtM(lo)}–${fmtM(hi)} m)`;
+  const nav=(d,t)=>`<button class="btn" data-go="${k+d}" ${(k+d<0||k+d>9)?'disabled style="opacity:.35"':''}>${t}</button>`;
+  showCard(`<div class="k">Rock layer ${10-k} of 10 from the top</div><h3>${L.name}</h3>
+   <span class="pill a">${L.age}</span><span class="pill">${L.expr}</span>
+   <div class="grid"><div><small>Rock type</small><b>${L.rock}</b></div><div><small>Typical thickness</small><b>${L.thick}</b></div><div style="grid-column:1/-1"><small>Elevation band · near the lodge (modeled)</small><b>${band}</b></div></div>
+   <h4>What you're looking at</h4><p>${L.what}</p><h4>Fossils &amp; clues</h4><p>${L.clues}</p><h4>See it from the lodge</h4><p>${L.see}</p>
+   <div class="btns"><button class="btn pri" id="cFly">Fly to this layer</button><button class="btn ${isolate?'on':''}" id="cIso">${isolate?'Isolated in 3D':'Isolate in 3D'}</button></div>
+   <div class="nav">${nav(1,'▲ '+(k<9?LAYERS[k+1].short:''))}${nav(-1,'▼ '+(k>0?LAYERS[k-1].short:''))}</div>`,css(L.color));
+  card.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>openLayer(+b.dataset.go,true));
+  $('#cFly').onclick=()=>flyToPin(k);$('#cIso').onclick=()=>{isolate=!isolate;openLayer(k,false);};
+  syncSel();if(fly)flyToPin(k);
+}
+function flyToPin(k){const p=S.pins[k],yaw=Math.atan2(p.nx,p.nz);flyTo({tx:p.x,ty:hT(p.x,p.z),tz:p.z,dist:k===0?3200:k>6?2600:2000,yaw,pitch:.3},1.8);}
+function openTrail(id,fly){
+  const T=TRAILS.find(t=>t.id===id);sel={layer:-1,trail:id,place:null};
+  const wl=T.wps?`<h4>Published waypoints</h4><ul class="wlist">${T.wps.concat(T.extra||[]).map(w=>`<li><span>${w[0]} <small style="color:var(--dim)">· ${w[1]} mi</small></span><span>${w[2].toLocaleString()} ft</span></li>`).join('')}</ul>`:(T.ends?`<h4>Elevations</h4><ul class="wlist">${T.ends.map(e=>`<li><span>${e.split(/ (?=[≈0-9])/)[0]}</span><span>${(e.match(/[≈]?\s?[\d,]+ ft/)||[''])[0]}</span></li>`).join('')}</ul>`:'');
+  showCard(`<div class="k">Hiking trail</div><h3>${T.name}</h3><span class="pill a">${T.diff}</span>
+   <div class="grid"><div><small>Length (one-way)</small><b>${T.miles} mi · ${T.km} km</b></div><div><small>Elevation</small><b>${T.drop}</b></div><div style="grid-column:1/-1"><small>Start</small><b>${T.th}</b></div></div>
+   ${profileSVG(T)}<p>${T.summary}</p>${wl}
+   <h4>Good to know</h4><p>${T.notes.join('<br>')}</p><p style="color:var(--dim);font-size:11.5px">3D route is approximate. Verify distances, water and closures at nps.gov/grca.</p>
+   <div class="btns"><button class="btn pri" id="tFollow">Fly this trail</button><button class="btn" id="tView">Frame trail</button></div>`,T.color);
+  $('#tFollow').onclick=()=>{startTourUI(T.id);};$('#tView').onclick=()=>frameTrail(T);
+  syncSel();if(fly)frameTrail(T);
+}
+function startTourUI(id){anim=null;if(!free()){const e=eyePos();cam.ex=e[0];cam.ey=e[1];cam.ez=e[2];}startTour(id);setModeUI('tour');idle=false;}
+function frameTrail(T){let x0=1e18,x1=-1e18,z0=1e18,z1=-1e18;for(const p of T.path){x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);z0=Math.min(z0,p[1]);z1=Math.max(z1,p[1]);}
+  const cx=(x0+x1)/2,cz=(z0+z1)/2,span=Math.max(x1-x0,z1-z0,600);flyTo({tx:cx,ty:hT(cx,cz),tz:cz,dist:clamp(span*1.5,1400,24000),yaw:-.4,pitch:T.id==='nk'||T.id==='sk'||T.id==='bat'?.7:.9},1.8);}
+function openPlace(id,fly){
+  const P=PLACES[id];sel={layer:-1,trail:null,place:id};
+  const k=layerOf(sAt(P.x,P.z));
+  showCard(`<div class="k">${id==='lodge'?'Focal point':'Place'}</div><h3>${P.name}</h3><span class="pill a">${P.ft.toLocaleString()} ft · ${fmtM(P.ft/M2FT)} m</span><span class="pill">${LAYERS[k].short} at surface</span>
+   <p>${P.blurb}</p><div class="btns"><button class="btn pri" id="pFly">Fly here</button><button class="btn" id="pOrb">Orbit here</button></div>`,'#ffbf47');
+  $('#pFly').onclick=()=>flyTo(focusPoint(P.x,P.z,id==='lodge'?3200:2200,-.5,.35),1.7);
+  $('#pOrb').onclick=()=>flyTo(focusPoint(P.x,P.z,1200,-1.1,.2),1.5);
+  syncSel();if(fly)flyTo(focusPoint(P.x,P.z,id==='lodge'?3400:2400,-.55,.32),1.7);
+}
+function resetView(){stopTour(true);cam.mode='orbit';setModeUI('orbit');flyTo(homeView(),1.8);closeCard();}
+
+/* labels */
+function buildLabels(){
+  const host=$('#labels');
+  const add=(cls,html,x,z,y,extra)=>{const d=document.createElement('div');d.className='lbl '+cls;d.innerHTML=html;host.appendChild(d);S.labels.push(Object.assign({el:d,x,z,y,cat:cls.split(' ')[0]},extra));return d;};
+  for(const P of S.places){const d=add('place'+(P.kind==='main'?' main':''),`<span class="nm">${P.name}</span><span class="el">${P.ft.toLocaleString()} ft</span>`,P.x,P.z,P.y,{lift:P.id==='lodge'?260:60,id:P.id,maxD:P.id==='lodge'?1e9:60000});}
+  for(const c of S.canyonLbls)add('canyon',c.name,c.x,c.z,hAtReal(c.x,c.z),{lift:300,maxD:26000});
+  for(const T of TRAILS)if(T.wpos)for(const w of T.wpos){const pl=S.places.find(p=>Math.hypot(p.x-T.path[w.idx][0],p.z-T.path[w.idx][1])<80);if(pl&&pl.id!=='lodge'&&['Phantom Ranch','Roaring Springs','Havasupai Gardens'].includes(w.name))continue;
+    if(T.id!=='nk'&&w.idx===0&&false)continue;add('wp',`${w.name}<span class="el">${w.ft.toLocaleString()} ft</span>`,T.path[w.idx][0],T.path[w.idx][1],T.ys[w.idx],{lift:40,trail:T.id,maxD:5200});}
+}
+function occluded(ex,ey,ez,x,y,z){const n=26;for(let i=1;i<n;i++){const t=i/n,px=ex+(x-ex)*t,pz=ez+(z-ez)*t,py=ey+(y-ey)*t;if(px<X0||px>X1||pz<Z0||pz>Z1)continue;if(py<hT(px,pz)-4)return true;}return false;}
+let lblTick=0;
+function updateLabels(){
+  const host=$('#labels');if(!showLabels){host.style.display='none';return;}host.style.display='';
+  const e=eyePos();
+  for(const L of S.labels){
+    let vis=true;const y=PIV+(L.y-PIV)*exag+L.lift;
+    const dist=Math.hypot(L.x-e[0],y-e[1],L.z-e[2]);
+    if(L.cat==='wp'){vis=(sel.trail===L.trail)||dist<L.maxD*.65;} else if(dist>L.maxD)vis=false;
+    if(L.cat==='canyon'&&dist<1500)vis=false;
+    const p=project(L.x,y,L.z);if(p.w<=0||p.x<-80||p.x>W+80||p.y<-30||p.y>Hh+30)vis=false;
+    if(vis&&L.cat!=='canyon'&&occluded(e[0],e[1],e[2],L.x,y-L.lift*.5,L.z))vis=false;
+    L.el.style.transform=vis?`translate(${p.x.toFixed(1)}px,${(p.y-4).toFixed(1)}px) translate(-4px,-50%)`:'translate(-9999px,-9999px)';
+    L.el.style.opacity=L.cat==='canyon'?clamp(1-dist/L.maxD,.3,.9):1;
+  }
+}
+
+/* HUD & tooltips */
+function bearing(dx,dz){const ns=Math.abs(dz)<30?'':(dz<0?'N':'S'),ew=Math.abs(dx)<30?'':(dx>0?'E':'W');return(Math.abs(dz)<30&&Math.abs(dx)<30)?'at the lodge':`${(Math.abs(dz)/1000).toFixed(1)} km ${ns||''} · ${(Math.abs(dx)/1000).toFixed(1)} km ${ew||''} of lodge`;}
+function updateHover(){
+  const tip=$('#tip'),hv=$('#hv'),ptr=$('#ptr');
+  if(hv.dataset.flash)return;
+  let pn=null;
+  if(mouse.in&&!ptrs.size){
+    pn=showPins?pinAt(mouse.x,mouse.y):null;hoverPin=pn?pn.id:0;
+    canvas.classList.toggle('pick',!!pn);
+    if(pn){const nm=pn.place?PLACES[pn.place].name:LAYERS[pn.pin].name;const sub=pn.place?'Click for details':LAYERS[pn.pin].age+' · '+LAYERS[pn.pin].expr;tip.innerHTML=`<b>${nm}</b><br><span style="color:var(--dim)">${sub}</span>`;tip.style.transform=`translate(${mouse.x+16}px,${mouse.y+14}px)`;setHotLayer(pn.pin??-1);}
+    else{tip.style.transform='translate(-9999px,-9999px)';if(!document.querySelector('#layers:hover'))setHotLayer(-1);}
+  }else hoverPin=0;
+  if(mouse.in&&!ptrs.size){
+    hover=pick(mouse.x,mouse.y);
+    if(hover){const k=layerOf(hover.nh),L=LAYERS[k];hv.innerHTML=`<span><span class="sw" style="background:${css(L.color)}"></span><b>${L.short}</b></span><span><b>${fmtFt(hover.y)} ft</b> <small>${fmtM(hover.y)} m</small></span><span><small>${bearing(hover.x-S.lodge.x,hover.z-S.lodge.z)}</small></span>`;
+      ptr.style.display='block';const colEl=$('#col'),h=colEl.clientHeight,frac=clamp(1-(hover.nh+.1)/1.1,0,1);ptr.style.top=(frac*h)+'px';}
+    else{hv.textContent='Sky';ptr.style.display='none';}
+  }
+  const n=eyePos();const heading=Math.atan2(-camDir()[0],-camDir()[2]);$('#needle').setAttribute('transform',`rotate(${(heading*180/Math.PI).toFixed(1)})`);
+}
+
+/* ====================================================================== render */
+function resize(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;Hh=innerHeight;canvas.width=Math.round(W*dpr);canvas.height=Math.round(Hh*dpr);dirty=true;}
+addEventListener('resize',resize);
+const uCol=new Float32Array(30);LAYERS.forEach((l,i)=>uCol.set(l.color,i*3));
+let T0=performance.now(),last=T0;
+function draw(now){
+  const t=(now-T0)/1000;
+  gl.viewport(0,0,canvas.width,canvas.height);gl.clearColor(.05,.06,.08,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  const e=eyePos();
+  // sky
+  gl.disable(gl.DEPTH_TEST);gl.useProgram(P_SKY);gl.bindVertexArray(terr.vao);
+  gl.uniform3fv(P_SKY.u.uRight,basis.r);gl.uniform3fv(P_SKY.u.uUp,basis.u);gl.uniform3fv(P_SKY.u.uFwd,basis.f);
+  gl.uniform3fv(P_SKY.u.uSun,L.sun);gl.uniform3fv(P_SKY.u.uSunCol,L.sunCol);gl.uniform3fv(P_SKY.u.uZen,L.zen);gl.uniform3fv(P_SKY.u.uHor,L.hor);
+  gl.uniform1f(P_SKY.u.uTan,Math.tan(FOV/2));gl.uniform1f(P_SKY.u.uAsp,W/Hh);gl.uniform1f(P_SKY.u.uTime,t);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+  gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);
+  // terrain
+  const u=P_TERR.u;gl.useProgram(P_TERR);gl.bindVertexArray(terr.vao);
+  gl.uniformMatrix4fv(u.uVP,false,VP);gl.uniform1f(u.uExag,exag);gl.uniform1f(u.uPiv,PIV);gl.uniform3fv(u.uCam,e);
+  gl.uniform3fv(u.uSun,L.sun);gl.uniform3fv(u.uSunCol,L.sunCol);gl.uniform3fv(u.uAmbSky,L.ambSky);gl.uniform3fv(u.uAmbGnd,L.ambGnd);gl.uniform3fv(u.uFog,L.fog);
+  gl.uniform1f(u.uFogD,1/95000);gl.uniform1f(u.uTime,t);gl.uniform1f(u.uContour,contours?1:0);
+  gl.uniform4f(u.uShXf,X0,Z0,(SWX-1)/((X1-X0)*SWX),(SWZ-1)/((Z1-Z0)*SWZ));gl.uniform2f(u.uShOff,.5/SWX,.5/SWZ);
+  gl.uniform3fv(u.uCol,uCol);gl.uniform1fv(u.uBound,new Float32Array(BN));
+  const selL=hotLayer>=0?hotLayer:(isolate?sel.layer:-1);gl.uniform1i(u.uSel,selL);
+  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,shTex);gl.uniform1i(u.uSh,0);
+  gl.drawElements(gl.TRIANGLES,terr.count,gl.UNSIGNED_INT,0);
+  // ribbons
+  gl.bindVertexArray(rib.vao);gl.useProgram(P_RIB);const r=P_RIB.u;
+  gl.uniformMatrix4fv(r.uVP,false,VP);gl.uniform1f(r.uExag,exag);gl.uniform1f(r.uPiv,PIV);gl.uniform2f(r.uView,W,Hh);gl.uniform1f(r.uPixWorld,2*Math.tan(FOV/2)/Hh);gl.uniform1f(r.uTime,t);
+  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+  gl.depthMask(false);
+  const rg=rib.ranges;
+  // water
+  gl.uniform1f(r.uMode,1);gl.uniform1f(r.uSelT,0);gl.uniform1f(r.uLift,2);gl.uniform1f(r.uWidth,2);gl.uniform1f(r.uMinWorld,95);gl.uniform3f(r.uColor,.16,.46,.44);gl.uniform1f(r.uAlpha,.95);
+  gl.drawArrays(gl.TRIANGLE_STRIP,rg.river[0],rg.river[1]);
+  gl.uniform1f(r.uMinWorld,16);gl.uniform3f(r.uColor,.45,.72,.86);gl.uniform1f(r.uLift,4);gl.drawArrays(gl.TRIANGLE_STRIP,rg.creek[0],rg.creek[1]);
+  gl.depthMask(true);
+  if(showT){
+    gl.uniform1f(r.uMode,0);gl.uniform1f(r.uMinWorld,0);
+    for(const pass of[0,1]){
+      if(pass===0){gl.depthFunc(gl.GREATER);gl.depthMask(false);}else{gl.depthFunc(gl.LEQUAL);gl.depthMask(false);}
+      for(const T of TRAILS){const s=sel.trail===T.id,c=T.color,rr=parseInt(c.slice(1,3),16)/255,gg=parseInt(c.slice(3,5),16)/255,bb=parseInt(c.slice(5,7),16)/255;
+        gl.uniform3f(r.uColor,rr,gg,bb);gl.uniform1f(r.uSelT,s?1:0);gl.uniform1f(r.uLift,10);gl.uniform1f(r.uWidth,s?6:3.4);gl.uniform1f(r.uAlpha,pass===0?(s?.5:.3):1);
+        gl.drawArrays(gl.TRIANGLE_STRIP,rg[T.id][0],rg[T.id][1]);}
+    }
+    gl.depthFunc(gl.LEQUAL);
+  }
+  // pins
+  if(showPins||showT){
+    gl.bindVertexArray(lines.vao);gl.useProgram(P_LINE);gl.uniformMatrix4fv(P_LINE.u.uVP,false,VP);gl.uniform1f(P_LINE.u.uExag,exag);gl.uniform1f(P_LINE.u.uPiv,PIV);
+    if(showPins){gl.uniform1f(P_LINE.u.uLift,140);gl.uniform1f(P_LINE.u.uAlpha,.8);
+      // pins use lift 140; lodge 230: draw separately
+      gl.drawArrays(gl.LINES,0,lines.n-2);gl.uniform1f(P_LINE.u.uLift,230);gl.drawArrays(gl.LINES,lines.n-2,2);}
+    gl.bindVertexArray(mark.vao);gl.useProgram(P_MARK);const m=P_MARK.u;
+    gl.uniformMatrix4fv(m.uVP,false,VP);gl.uniform1f(m.uExag,exag);gl.uniform1f(m.uPiv,PIV);gl.uniform1f(m.uDpr,dpr);gl.uniform1f(m.uHover,hoverPin);gl.uniform1f(m.uSelId,sel.layer>=0?sel.layer+1:(sel.place==='lodge'?20:-5));
+    for(const pass of[0,1]){gl.depthFunc(pass?gl.LEQUAL:gl.GREATER);gl.uniform1f(m.uAlpha,pass?1:.3);
+      if(showPins)gl.drawArrays(gl.POINTS,0,mark.pinCount);
+      if(showT&&(sel.trail||cam.mode!=='orbit'||true)){gl.drawArrays(gl.POINTS,mark.wpStart,mark.n-mark.wpStart);}}
+    gl.depthFunc(gl.LEQUAL);
+    if(mark.reticle){gl.bindVertexArray(mark.rvao);gl.uniform1f(m.uAlpha,1);gl.depthFunc(gl.ALWAYS);gl.drawArrays(gl.POINTS,0,1);gl.depthFunc(gl.LEQUAL);}
+  }
+  gl.disable(gl.BLEND);gl.depthMask(true);gl.bindVertexArray(null);
+}
+let frames=0;
+function loop(now){
+  requestAnimationFrame(loop);
+  const dt=Math.min(.1,(now-last)/1000);last=now;
+  stepCam(dt);updateMatrices();
+  draw(now);
+  if((frames++%2)===0)updateLabels();
+  if(dirty||mouse.in){updateHover();dirty=false;}
+}
+
+/* ====================================================================== boot */
+function bindUI(){
+  $$('#modes button').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
+  $('#collapse').onclick=()=>{const l=$('#left');l.classList.toggle('min');$('#collapse').textContent=l.classList.contains('min')?'+':'–';};
+  $('#exag').oninput=e=>{const n=+e.target.value,k=n/exag;for(const kk of['ty','ey'])cam[kk]=PIV+(cam[kk]-PIV)*k;if(tour){tour.eye=null;}exag=n;$('#exagv').textContent=n.toFixed(1)+'×';scheduleShadow();dirty=true;};
+  const fmtT=t=>{const h=Math.floor(t),m=Math.round((t-h)*60);const hh=((h+11)%12)+1;return`${hh}:${String(m%60).padStart(2,'0')} ${h>=12?'PM':'AM'}`;};
+  $('#tod').oninput=e=>{tod=+e.target.value;$('#todv').textContent=fmtT(tod);updateLight();scheduleShadow();};
+  $('#todv').textContent=fmtT(tod);
+  $$('#toggles button').forEach(b=>b.onclick=()=>{b.classList.toggle('on');const on=b.classList.contains('on'),t=b.dataset.t;if(t==='contours')contours=on;else if(t==='trails')showT=on;else if(t==='pins')showPins=on;else if(t==='labels')showLabels=on;});
+  $('#reset').onclick=resetView;$('#r2r').onclick=()=>startTourUI('r2r');$('#tstop').onclick=()=>{stopTour();setModeUI('fly');};
+  buildLegend();buildTrailList();
+}
+async function boot(){
+  try{
+    resize();
+    await buildTerrain();
+    setProg(.78,'Placing trails, pins and landmarks…');await tick();
+    buildWorld();
+    setProg(.84,'Uploading mesh…');await tick();
+    buildTerrainGL();buildOverlayGL();
+    shTex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,shTex);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+    setProg(.9,'Lighting the cliffs…');await tick();
+    updateLight();computeAO(exag);computeShadow(L.sun,exag);uploadShadow();
+    buildLabels();bindUI();
+    const hv=homeView();Object.assign(cam,hv);
+    $('#loader').classList.add('done');setTimeout(()=>$('#loader').style.display='none',800);
+    window.__gc={cam,S,setView:o=>{Object.assign(cam,o);cam.mode='orbit';idle=false;anim=null;},openLayer,openTrail,openPlace,setMode,startTourUI,hT,hAtReal,LAYERS,TRAILS,PLACES,get exag(){return exag;},pick,sel:()=>sel,setTod:t=>{tod=t;updateLight();computeShadow(L.sun,exag);uploadShadow();},setContours:v=>{contours=v;},ready:true};
+    requestAnimationFrame(loop);
+  }catch(err){console.error(err);$('#ldmsg').textContent='Error: '+err.message;}
+}
+boot();
+})();
+</script>
+</body>
+</html>

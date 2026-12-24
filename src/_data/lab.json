@@ -1,0 +1,25 @@
+{
+  "sections": [
+    { "slug": "terrain", "title": "Terrain", "intro": "Real places you can explore in 3D." },
+    { "slug": "prints", "title": "Prints", "intro": "Models made to be 3D printed." },
+    { "slug": "worlds", "title": "Worlds", "intro": "Tracks and maps made to be played." }
+  ],
+  "entries": [
+    {
+      "section": "terrain",
+      "title": "San Juan 4x4",
+      "url": "/lab/terrain/san-juan-4x4/",
+      "date": "2026-12-24",
+      "image": "/assets/lab/san-juan-4x4.jpg",
+      "description": "Full-size Jeep trails around Ouray, Telluride and Lake City, Colorado, with fly-through and drive-through views."
+    },
+    {
+      "section": "terrain",
+      "title": "Grand Canyon",
+      "url": "/lab/terrain/grand-canyon/",
+      "date": "2026-11-24",
+      "image": "/assets/lab/grand-canyon.jpg",
+      "description": "The North Rim in stylized 3D, with rock layers and hiking trails to click through."
+    }
+  ]
+}

@@ -55,6 +55,10 @@ The Scuba header photo is `src/assets/scuba-hero.jpg`. To change it, replace tha
 1. Make a folder under `src` for it (for example `src/cycling`) with a `cycling.json` file next to the pages, copied from `src/scuba/scuba.json`, then change `tags`, `headerImage` and the layout as needed. This part is easiest to ask Claude to do.
 2. Add the topic to **Topics menu** in Pages CMS.
 
+## The Lab
+
+`src/_data/lab.json` lists every Lab entry. A section (terrain, prints, worlds) gets its menu link and page once it has at least one entry. Full-screen interactive pieces live in `apps/lab/<section>/<name>/index.html` and are copied to the site unchanged.
+
 ## How it's laid out
 
 ```

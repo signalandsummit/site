@@ -917,3 +917,13 @@ a:focus-visible {
 .boyle.light .boyle-note { margin-top: 1.75rem; }
 .boyle.light .light-read { margin: 0 0 0.5rem; }
 .boyle.light .light-h { margin-top: 0; }
+
+/* ---------- The Lab ---------- */
+
+.page-content .lab-list { list-style: none; margin: 1.5rem 0 2.5rem; padding: 0; display: grid; gap: 2rem; }
+.page-content .lab-card a { display: block; text-decoration: none; color: inherit; }
+.page-content .lab-card img { display: block; width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--rule); }
+.lab-title { display: block; margin-top: 0.8rem; font-family: var(--font-display); font-size: 1.4rem; }
+.lab-card a:hover .lab-title { color: var(--accent-soft); }
+.lab-desc { display: block; color: var(--ink-soft); }
+.lab-date { display: block; font-family: var(--font-mono); font-size: 0.75rem; color: var(--ink-faint); text-transform: lowercase; }
