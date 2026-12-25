@@ -7,6 +7,14 @@
   "entries": [
     {
       "section": "terrain",
+      "title": "Athens, Ohio",
+      "url": "/lab/terrain/athens/",
+      "date": "2026-12-24",
+      "image": "/assets/lab/athens.jpg",
+      "description": "The whole city in 3D, from Court Street and campus to the hills, with street-level walking and guided flights."
+    },
+    {
+      "section": "terrain",
       "title": "San Juan 4x4",
       "url": "/lab/terrain/san-juan-4x4/",
       "date": "2026-12-24",

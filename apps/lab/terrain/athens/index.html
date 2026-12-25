@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Athens, Ohio in 3D</title>
+<meta name="description" content="Explore Athens, Ohio in 3D: campus, uptown and the neighborhoods, with measured roof heights, street-level walking and guided flights.">
+<link rel="icon" href="/assets/favicon.png">
+<link rel="canonical" href="https://signalandsummit.com/lab/terrain/athens/">
+<meta name="theme-color" content="#12171B">
+<meta property="og:title" content="Athens, Ohio in 3D">
+<meta property="og:description" content="Explore Athens, Ohio in 3D: campus, uptown and the neighborhoods, with measured roof heights, street-level walking and guided flights.">
+<meta property="og:image" content="https://signalandsummit.com/assets/lab/athens.jpg">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#12171B;--ink:#E4E8E2;--soft:#AAB3AD;--line:#2B343A;--zone:#1A2127;--brick:#8EA9CE;--on:#12171B;--hover:#C6D4E8}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#b9cdd6;color:var(--ink);font:400 16px/1.45 Inter,'Segoe UI',Arial,sans-serif;overflow:hidden}
+button,input,select{font:inherit;color:inherit}
+button{min-height:44px;border:0;border-radius:6px;background:var(--zone);padding:4px 14px;cursor:pointer}
+button:hover{background:var(--line)}button[aria-pressed=true]{background:var(--brick);color:var(--on)}
+:focus-visible{outline:3px solid var(--brick);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#map,#names{position:fixed;inset:0;width:100%;height:100%;display:block}#map{touch-action:none;cursor:grab;outline-offset:-4px}#names{pointer-events:none}
+.card{background:var(--bg);border-radius:10px;box-shadow:0 2px 14px #0003}
+#head{position:fixed;left:16px;top:16px;width:330px;padding:16px;max-height:calc(100% - 110px);overflow:auto}
+h1{font-size:32px;font-weight:800;line-height:1.05;margin:0 0 12px;letter-spacing:-.01em}
+#q{width:100%;height:46px;border:2px solid var(--line);border-radius:6px;background:var(--bg);padding:4px 12px;font-size:16px}#q:focus{border-color:var(--brick);outline:0}
+#hits{margin-top:6px}#hits button{display:block;width:100%;text-align:left;background:none;padding:6px 10px;line-height:1.2}#hits button:hover,#hits button.on{background:var(--zone)}#hits small{display:block;color:var(--soft);font-size:14px}
+#load{margin:12px 0 0;color:var(--soft);font-size:15px}#load i{display:block;height:5px;border-radius:3px;background:var(--zone);margin-top:6px;overflow:hidden}#load b{display:block;height:100%;width:0;background:var(--brick)}
+#info{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+#info h2{font-size:20px;line-height:1.15;margin:0 34px 2px 0}#info p{margin:0 0 8px;color:var(--soft);font-size:15px}
+#info dl{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;margin:8px 0;font-size:15px}#info dt{color:var(--soft)}#info dd{margin:0;font-weight:600}
+#info .x{float:right;min-height:36px;width:36px;padding:0;margin:-6px -4px 0 0;background:none;font-size:22px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+#dock{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);display:flex;gap:6px;padding:6px;white-space:nowrap}
+.pop{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);width:min(430px,calc(100% - 32px));padding:14px 16px;max-height:calc(100% - 190px);overflow:auto}
+.pop h2{font-size:20px;margin:0 0 8px;line-height:1.1}
+#tours button.t{display:block;width:100%;text-align:left;padding:9px 12px;margin-top:6px;line-height:1.25}#tours b{display:block;font-weight:600}#tours small{font-size:14px;color:var(--soft)}
+.f{display:grid;grid-template-columns:92px 1fr;gap:10px;align-items:center;margin:8px 0}.f>span{color:var(--soft);font-size:15px}.seg{display:flex;gap:4px}.seg button{flex:1;padding:4px 8px}
+input[type=range]{width:100%;height:32px;accent-color:var(--brick);margin:0}
+#src{font-size:14px;color:var(--soft);border-top:1px solid var(--line);margin:14px 0 0;padding-top:10px}#src a,#cr a{color:inherit}
+#side{position:fixed;right:16px;top:16px;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+#mini{width:210px;height:162px;display:block;border-radius:10px;cursor:crosshair}
+#nav{display:grid;grid-template-columns:44px;gap:4px;padding:4px}#nav button{padding:0;width:44px;font-size:20px;font-weight:600}
+#nav svg{width:26px;height:26px;display:block;margin:auto}
+#cr{position:fixed;right:8px;bottom:4px;font-size:13px;color:#17211c;background:#ffffffc9;padding:1px 6px;border-radius:4px}
+#fly{position:fixed;left:50%;top:16px;transform:translateX(-50%);padding:10px 14px;display:flex;align-items:center;gap:12px;max-width:calc(100% - 32px)}#fly b{line-height:1.15}#fly i{display:block;height:4px;background:var(--zone);border-radius:2px;margin-top:6px;overflow:hidden}#fly u{display:block;height:100%;background:var(--brick);width:0}
+#pad{position:fixed;right:18px;bottom:96px;display:none;grid-template-columns:repeat(3,54px);gap:6px}#pad button{height:54px;padding:0;font-size:22px;touch-action:none;user-select:none;background:var(--bg);box-shadow:0 1px 8px #0004}
+#hint{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);background:#17211cdd;color:#fff;border-radius:6px;padding:7px 14px;font-size:15px;max-width:calc(100% - 32px);text-align:center;pointer-events:none}
+@media (pointer:coarse){#pad.on{display:grid}}
+@media(max-width:760px){
+ #head{left:8px;right:8px;top:8px;width:auto;padding:10px 12px;max-height:46%}h1{font-size:20px;margin-bottom:7px}#q{height:44px}#info dl{margin:4px 0}
+ #side{top:auto;bottom:92px;right:8px}#mini{display:none}#dock{bottom:26px;gap:4px;max-width:calc(100% - 16px)}#dock button{padding:4px 12px}.pop{bottom:88px;width:calc(100% - 16px)}#fly{top:130px;width:calc(100% - 16px)}#pad{right:auto;left:8px;bottom:92px}#hint{bottom:270px;width:max-content}
+}
+
+/* Signal & Summit: Fraunces titles, mono controls, hairlines, corners no rounder than 3px */
+.card,button,#q,#mini,#cr,#hint{border-radius:3px}.card{box-shadow:0 0 0 1px var(--line),0 6px 22px #0006}
+h1,.pop h2,#info h2{font-family:Fraunces,Georgia,serif;font-weight:600;letter-spacing:-.01em}h1{font-size:29px}
+#back{display:inline-block;font:400 13px/1.4 'IBM Plex Mono',monospace;color:var(--soft);text-decoration:none;padding:4px 0;margin:-4px 0 6px}#back:hover{color:var(--hover)}
+#dock button,.seg button,.row button,#fly button{font:400 14px/1.2 'IBM Plex Mono',monospace;text-transform:lowercase}
+button{border:1px solid transparent}button:hover{background:#232C35;color:var(--hover)}
+button[aria-pressed=true]{background:#232C35;color:var(--hover);border-color:var(--brick)}
+#q{border-width:1px;background:var(--zone)}#cr{background:#12171bd9;color:var(--soft)}#hint{background:#12171bf0;box-shadow:0 0 0 1px var(--line)}
+#info dt,.f>span,.f>label{font-size:14px}
+@media(max-width:760px){h1{font-size:20px}#back{margin:-4px 0 0;padding:2px 0 4px}#dock button{padding:4px 10px;font-size:13px}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"}}</script>
+</head>
+<body>
+<canvas id="map" tabindex="0" aria-label="3D map of Athens, Ohio. Arrow keys move, Q and E turn, plus and minus zoom."></canvas>
+<canvas id="names" aria-hidden="true"></canvas>
+
+<section id="head" class="card">
+  <a id="back" href="/lab/terrain/">← signal &amp; summit</a>
+  <h1>Athens, Ohio</h1>
+  <input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="Find a building, street or address" aria-label="Find a building, street or address">
+  <div id="hits"></div>
+  <p id="load">Loading the map…<i><b></b></i></p>
+  <div id="info" hidden></div>
+</section>
+
+<div id="side">
+  <canvas id="mini" class="card" aria-label="Overview of the city. Click to go there."></canvas>
+  <div id="nav" class="card">
+    <button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button>
+    <button id="north" aria-label="Face north"><svg viewBox="0 0 26 26"><path d="M13 2l5 11H8z" fill="var(--brick)"/><path d="M13 24l5-11H8z" fill="var(--soft)"/></svg></button>
+  </div>
+</div>
+
+<div id="tours" class="pop card" hidden><h2>Guided flights</h2></div>
+<div id="look" class="pop card" hidden>
+  <h2>Look</h2>
+  <div class="f"><span>Ground</span><div class="seg" id="ground"><button data-v="map">Map</button><button data-v="photo">Aerial photo</button></div></div>
+  <div class="f"><span>Season</span><div class="seg" id="season"><button data-v="summer">Summer</button><button data-v="fall">Fall</button><button data-v="winter">Winter</button></div></div>
+  <div class="f"><label for="hour"><span id="clock">2:00 pm</span></label><input id="hour" type="range" min="0" max="24" step="0.25"></div>
+  <div class="f"><span>Show</span><div class="seg" id="show"><button data-v="names">Names</button><button data-v="trees">Trees</button><button data-v="limits">City limits</button></div></div>
+  <div id="src"><p style="margin:0 0 6px" id="cover"></p><p style="margin:0">Roof shapes, heights and trees are measured from the USGS 2020 LiDAR survey. Wall colors and windows are illustrative. Streets and buildings © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> and <a href="https://overturemaps.org">Overture Maps</a> (ODbL). Terrain and photos: USGS 3DEP and NAIP. City limits: US Census.</p></div>
+</div>
+
+<div id="dock" class="card">
+  <button id="bExplore" aria-pressed="true">Explore</button><button id="bWalk" aria-pressed="false">Walk</button><button id="bTours" aria-pressed="false" aria-expanded="false">Flights</button><button id="bLook" aria-pressed="false" aria-expanded="false">Look</button>
+</div>
+<div id="fly" class="card" hidden><div><b id="flyN"></b><i><u></u></i></div><button id="flyP">Pause</button><button id="flyX">Stop</button></div>
+<div id="pad"><span></span><button data-k="w" aria-label="Walk forward">↑</button><span></span><button data-k="a" aria-label="Step left">←</button><button data-k="s" aria-label="Walk back">↓</button><button data-k="d" aria-label="Step right">→</button></div>
+<div id="hint" hidden></div>
+<div id="cr">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, Overture, USGS</div>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
